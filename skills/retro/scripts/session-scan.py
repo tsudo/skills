@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Keith Crawford. Ships with the retro skill, github.com/tsudo/skills
+"""Read-only scan of one Claude Code session transcript for the retro skill.
+
+Finds <projects-dir>/*/<session-id>.jsonl, reads it and its subagent
+transcripts (<session-id>/subagents/agent-*.jsonl), and prints one JSON
+object of evidence: corrections in the user's own words, tool errors, hook
+denials, permission prompts, retry loops, oversized tool results, skills,
+agents, MCP servers, and files touched. It writes nothing.
+
+The transcript format is internal to Claude Code and can change between
+versions. Unknown record shapes are skipped and counted, never fatal.
+
+Usage:
+  session-scan.py --session-id <id> [--projects-dir DIR] [--transcript FILE]
+                  [--verify-text TEXT] [--max-items N]
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+LARGE_RESULT_BYTES = 20_000
+RETRY_RUN = 3
+
+CORRECTION = re.compile(
+    r"\b(no[,.!]|not that|wrong|don'?t|do not|stop|wait|hold on|undo|revert|"
+    r"instead|i said|i asked|already (said|told)|again|actually|that'?s not|"
+    r"why did you|you (missed|forgot|skipped)|should have|shouldn'?t have)\b",
+    re.IGNORECASE,
+)
+STANDING = re.compile(r"\b(always|never|from now on|every time|going forward|default to)\b", re.IGNORECASE)
+HOOK_DENY = re.compile(r"(hook|PreToolUse|PostToolUse|check-[\w-]+\.sh).{0,200}(denied|blocked|refused|deny)", re.IGNORECASE | re.DOTALL)
+# Injected text that is not the user typing. Reminder and command tags are stripped, not skipped.
+SKIP_PREFIXES = ("Base directory for this skill", "<task-notification", "[SYSTEM NOTIFICATION")
+TAG_BLOCK = re.compile(r"<(system-reminder|command-message|command-name|command-args|local-command-stdout)[^>]*>.*?</\1>", re.DOTALL)
+
+
+def find_transcript(session_id: str, projects_dir: Path) -> Path | None:
+    hits = sorted(projects_dir.glob(f"*/{session_id}.jsonl"))
+    return hits[0] if hits else None
+
+
+def text_of(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "text":
+                parts.append(block.get("text", ""))
+            elif isinstance(block, str):
+                parts.append(block)
+        return "\n".join(parts)
+    return ""
+
+
+def clip(s: str, n: int = 300) -> str:
+    s = " ".join(s.split())
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+def parse_ts(s: str | None):
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def records(path: Path):
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                yield json.loads(line)
+            except json.JSONDecodeError:
+                yield {"type": "__unparsed__"}
+
+
+def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
+    tools = collections.Counter()
+    mcp = collections.Counter()
+    tool_names: dict[str, str] = {}
+    tool_inputs: dict[str, dict] = {}
+    seq: list[tuple[str, bool]] = []
+    out = {
+        "tool_errors": [], "hook_denials": [], "permission_denials": [], "permission_prompts": [],
+        "large_results": [], "skills": [], "agents": [], "files_written": set(), "corrections": [],
+        "standing_instructions": [], "answers": [], "interrupts": 0, "user_turns": 0, "assistant_turns": 0,
+        "skipped_records": 0, "first_prompt": None, "first_ts": None, "last_ts": None, "cwd": None,
+    }
+
+    def add(key, item):
+        if len(out[key]) < max_items:
+            out[key].append(item)
+
+    for rec in records(path):
+        rtype = rec.get("type")
+        ts = rec.get("timestamp")
+        if ts:
+            out["first_ts"] = out["first_ts"] or ts
+            out["last_ts"] = ts
+        out["cwd"] = out["cwd"] or rec.get("cwd")
+        msg = rec.get("message") if isinstance(rec.get("message"), dict) else None
+
+        decision = rec.get("permissionDecision")
+        if isinstance(decision, dict):
+            src = decision.get("source", "")
+            if decision.get("decision") not in (None, "accept"):
+                add("permission_denials", {"ts": ts, "decision": decision})
+            elif src.startswith("user_"):
+                add("permission_prompts", {"ts": ts, "source": src, "scope": decision.get("grantScope")})
+
+        if rtype == "assistant" and msg:
+            out["assistant_turns"] += 1
+            for block in msg.get("content") or []:
+                if not isinstance(block, dict) or block.get("type") != "tool_use":
+                    continue
+                name = block.get("name", "?")
+                inp = block.get("input") or {}
+                tools[name] += 1
+                tool_names[block.get("id", "")] = name
+                tool_inputs[block.get("id", "")] = inp
+                if name.startswith("mcp__"):
+                    mcp[name.split("__")[1]] += 1
+                if name == "Skill":
+                    add("skills", {"skill": inp.get("skill"), "args": clip(str(inp.get("args", "")), 160)})
+                elif name in ("Agent", "Task"):
+                    add("agents", {"type": inp.get("subagent_type", "general-purpose"), "description": inp.get("description")})
+                elif name in ("Write", "Edit", "NotebookEdit"):
+                    p = inp.get("file_path") or inp.get("notebook_path")
+                    if p:
+                        out["files_written"].add(p)
+        elif rtype == "user" and msg:
+            content = msg.get("content")
+            blocks = content if isinstance(content, list) else []
+            results = [b for b in blocks if isinstance(b, dict) and b.get("type") == "tool_result"]
+            for b in results:
+                tid = b.get("tool_use_id", "")
+                name = tool_names.get(tid, "?")
+                body = text_of(b.get("content"))
+                size = len(body.encode("utf-8", errors="replace"))
+                err = bool(b.get("is_error"))
+                tur = rec.get("toolUseResult")
+                if name == "AskUserQuestion" and isinstance(tur, dict) and tur.get("answers"):
+                    add("answers", {"ts": ts, "answers": tur["answers"]})
+                seq.append((name, err))
+                if size > LARGE_RESULT_BYTES:
+                    add("large_results", {"tool": name, "bytes": size, "input": clip(json.dumps(tool_inputs.get(tid, {})), 160)})
+                if err:
+                    entry = {"ts": ts, "tool": name, "error": clip(body, 300)}
+                    if HOOK_DENY.search(body):
+                        add("hook_denials", entry)
+                    else:
+                        add("tool_errors", entry)
+            if results or not is_main:
+                continue
+            text = text_of(content)
+            if not text.strip() or text.lstrip().startswith(SKIP_PREFIXES):
+                continue
+            if "[Request interrupted by user" in text:
+                out["interrupts"] += 1
+                continue
+            args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
+            clean = TAG_BLOCK.sub("", text).strip()
+            if args:
+                clean = (clean + " " + args.group(1)).strip()
+            if not clean:
+                continue
+            out["user_turns"] += 1
+            if out["first_prompt"] is None:
+                out["first_prompt"] = clip(clean, 300)
+            elif CORRECTION.search(clean):
+                add("corrections", {"ts": ts, "quote": clip(clean, 400)})
+            if STANDING.search(clean):
+                add("standing_instructions", {"ts": ts, "quote": clip(clean, 400)})
+        elif rtype == "__unparsed__":
+            out["skipped_records"] += 1
+
+    retries, run_name, run_len, run_err = [], None, 0, 0
+    for name, err in seq + [("__end__", False)]:
+        if name == run_name:
+            run_len += 1
+            run_err += err
+            continue
+        if run_name and run_len >= RETRY_RUN and run_err:
+            retries.append({"tool": run_name, "consecutive_calls": run_len, "errors": run_err})
+        run_name, run_len, run_err = name, 1, int(err)
+
+    out["tools"] = dict(tools.most_common())
+    out["mcp_servers"] = dict(mcp.most_common())
+    out["retry_loops"] = retries[:max_items]
+    out["files_written"] = sorted(out["files_written"])[:max_items]
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--session-id", help="Claude Code session id (${CLAUDE_SESSION_ID} in a skill)")
+    ap.add_argument("--projects-dir", default=str(Path.home() / ".claude" / "projects"))
+    ap.add_argument("--transcript", help="explicit transcript path; overrides --session-id lookup")
+    ap.add_argument("--verify-text", help="text known to be in this session; reported as found or not")
+    ap.add_argument("--max-items", type=int, default=25)
+    a = ap.parse_args()
+
+    if a.transcript:
+        main_path = Path(a.transcript)
+    elif a.session_id:
+        main_path = find_transcript(a.session_id, Path(a.projects_dir))
+    else:
+        ap.error("give --session-id or --transcript")
+    if not main_path or not main_path.is_file():
+        print(json.dumps({"ok": False, "error": f"transcript not found for session {a.session_id!r} under {a.projects_dir}"}))
+        return 1
+
+    main_scan = scan_file(main_path, a.max_items, is_main=True)
+    sub_dir = main_path.with_suffix("") / "subagents"
+    subagents = []
+    for sp in sorted(sub_dir.glob("agent-*.jsonl")) if sub_dir.is_dir() else []:
+        s = scan_file(sp, a.max_items, is_main=False)
+        subagents.append({
+            "file": sp.name, "tools": s["tools"], "tool_errors": s["tool_errors"],
+            "hook_denials": s["hook_denials"], "large_results": s["large_results"],
+            "files_written": s["files_written"],
+        })
+
+    t0, t1 = parse_ts(main_scan["first_ts"]), parse_ts(main_scan["last_ts"])
+    verify = None
+    if a.verify_text:
+        verify = a.verify_text in main_path.read_text(encoding="utf-8", errors="replace")
+
+    report = {
+        "ok": True,
+        "transcript": str(main_path),
+        "verify_text_found": verify,
+        "session": {
+            "cwd": main_scan["cwd"],
+            "first_ts": main_scan["first_ts"],
+            "last_ts": main_scan["last_ts"],
+            "duration_min": round((t1 - t0).total_seconds() / 60, 1) if t0 and t1 else None,
+            "user_turns": main_scan["user_turns"],
+            "assistant_turns": main_scan["assistant_turns"],
+            "interrupts": main_scan["interrupts"],
+            "first_prompt": main_scan["first_prompt"],
+            "skipped_records": main_scan["skipped_records"],
+        },
+        "corrections": main_scan["corrections"],
+        "standing_instructions": main_scan["standing_instructions"],
+        "answers": main_scan["answers"],
+        "tool_errors": main_scan["tool_errors"],
+        "hook_denials": main_scan["hook_denials"],
+        "permission_denials": main_scan["permission_denials"],
+        "permission_prompts": main_scan["permission_prompts"],
+        "retry_loops": main_scan["retry_loops"],
+        "large_results": main_scan["large_results"],
+        "skills": main_scan["skills"],
+        "agents": main_scan["agents"],
+        "mcp_servers": main_scan["mcp_servers"],
+        "tools": main_scan["tools"],
+        "files_written": main_scan["files_written"],
+        "subagents": subagents,
+    }
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(json.dumps(report, indent=1, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

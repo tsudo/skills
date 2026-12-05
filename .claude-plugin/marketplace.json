@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable Agent Skills for Claude Code, Codex, and other agent runtimes.",
-    "version": "1.5.1"
+    "version": "1.6.0"
   },
   "plugins": [
     {
@@ -107,13 +107,13 @@
     },
     {
       "name": "retro",
-      "description": "Review the work just finished and route each lesson to the instruction file, skill, or tracker a future session will actually read, after you approve the plan.",
+      "description": "Review the work just finished and route each lesson to the instruction file, skill, or tracker a future session will actually read. Reads the session transcript where it can, and moves a broken rule closer to the mistake instead of writing it twice.",
       "source": "./",
       "strict": false,
       "skills": [
         "./skills/retro"
       ],
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": {
         "name": "Keith Crawford",
         "url": "https://keithcrawford.me"

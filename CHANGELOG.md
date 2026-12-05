@@ -5,6 +5,28 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
+## v1.6.0 — 2026-12-04
+
+### Changed
+
+- `retro` 1.0.0 → 2.0.0. **Breaking for anyone who relies on the mode
+  question or the single approval.**
+  - Full mode is the default. Quick runs only when you ask for it, and the
+    skill no longer asks which mode to use.
+  - It asks for your read first and gathers evidence while you answer.
+  - On Claude Code, a bundled script (`scripts/session-scan.py`, Python 3.11
+    or later, standard library only) reads the session transcript and its
+    subagents. It returns your corrections in your own words, tool errors, hook
+    denials, permission prompts, retry loops and oversized reads. It writes
+    nothing. Other runtimes skip it and work from the conversation.
+  - Before routing a lesson it searches for the lesson already written down.
+    A rule the session broke anyway moves one step closer to the mistake:
+    notes, then a skill gotcha, then directory rules, then the project
+    instruction file, then a proposed hook or check.
+  - The routing plan has two groups. `approve` writes notes and memory;
+    instruction changes, proposed checks, tracker tickets and design
+    questions are approved by number or with `approve all`.
+
 ## v1.5.1 — 2026-11-17
 
 ### Changed

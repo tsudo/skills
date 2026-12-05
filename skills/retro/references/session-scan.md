@@ -1,0 +1,37 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Keith Crawford. Ships with the retro skill, github.com/tsudo/skills -->
+
+# Session Scan
+
+`scripts/session-scan.py` reads one Claude Code session transcript and its subagent transcripts and prints one JSON object. It writes nothing. Standard library only, Python 3.11 or later.
+
+```bash
+python3 scripts/session-scan.py --session-id <id> [--verify-text "<phrase>"] [--max-items 25] [--transcript <path>] [--projects-dir <dir>]
+```
+
+It looks for `<projects-dir>/*/<session-id>.jsonl` (default `~/.claude/projects`) and reads subagents from `<session-id>/subagents/agent-*.jsonl`. When the transcript is not found it prints `{"ok": false, "error": ...}` and exits 1. Use `--transcript` when the user points to a file.
+
+## Fields
+
+| Field | What it is | How the retro uses it |
+| --- | --- | --- |
+| `verify_text_found` | Whether `--verify-text` appears in the file | `false` means the wrong transcript; do not use the scan |
+| `session` | Working directory, first and last timestamp, `duration_min`, turn counts, `interrupts`, `first_prompt` | Objective and scale; interrupts are friction |
+| `corrections` | User messages with correction language: no, wrong, instead, I said, why did you, and similar | Primary friction evidence; quote the user's words |
+| `standing_instructions` | User messages with always, never, from now on, default to | Candidate instruction or memory |
+| `answers` | The user's answers to question prompts | Decisions the user made; check they were honored |
+| `tool_errors` | Tool results marked as errors, other than hook denials | Wrong commands, missing context, environment quirks |
+| `hook_denials` | Error results that name a hook or a check script and say denied or blocked | A guard caught something; was the rule already known? |
+| `permission_denials` | Permission decisions other than accept | An action the user or a policy refused |
+| `permission_prompts` | Accepts that came from the user rather than configuration | Prompt friction; candidates for an allowlist |
+| `retry_loops` | The same tool three or more times in a row with at least one error | Guessing before reading |
+| `large_results` | Tool results over 20 KB | Wasted context: a read that could have been narrower |
+| `skills`, `agents`, `mcp_servers`, `tools` | What ran | Which skills to judge in the Process section |
+| `files_written` | Write, Edit, and NotebookEdit targets | Evidence for the check against the disk |
+| `subagents` | Each subagent's tools, errors, hook denials, large results, and files | Whether a delegated task's brief worked |
+
+## Limits
+
+- The transcript format is internal to Claude Code. Records the script does not recognize are skipped; `skipped_records` counts lines that did not parse.
+- `corrections` is a coarse filter. Judge each one: "no, that's fine" is not a correction.
+- Other runtimes keep transcripts in other formats, or not at all. The script does not read them.
