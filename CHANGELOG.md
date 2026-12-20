@@ -5,6 +5,19 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
+## v1.7.0 — 2026-12-19
+
+### Added
+
+- `create-visual` 1.0.0. Turns a findings summary, comparison, coverage
+  matrix, timeline, flow, architecture overview, change review or recap into
+  one self-contained HTML page. A working visual is marked not for sharing; a
+  share page puts the answer on the first screen, the data class and snapshot
+  date in the header, and a claims and sources table at the end. The page
+  loads nothing from the network, and six checks run before hand-off,
+  including a headless-browser render. Method credited to
+  [visual-explainer](https://github.com/nicobailon/visual-explainer) (MIT).
+
 ## v1.6.0 — 2026-12-04
 
 ### Changed

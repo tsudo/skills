@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable Agent Skills for Claude Code, Codex, and other agent runtimes.",
-    "version": "1.6.0"
+    "version": "1.7.0"
   },
   "plugins": [
     {
@@ -176,6 +176,30 @@
         "subagents"
       ],
       "category": "productivity"
+    },
+    {
+      "name": "create-visual",
+      "description": "Turn a findings summary, comparison, timeline, flow, architecture or change review into one self-contained HTML page, with the answer on the first screen, a data class label, and a claims and sources table. Loads nothing from the network.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/create-visual"
+      ],
+      "version": "1.0.0",
+      "author": {
+        "name": "Keith Crawford",
+        "url": "https://keithcrawford.me"
+      },
+      "license": "MIT",
+      "homepage": "https://github.com/tsudo/skills",
+      "repository": "https://github.com/tsudo/skills",
+      "keywords": [
+        "html",
+        "visual",
+        "readout",
+        "diagram"
+      ],
+      "category": "writing"
     }
   ]
 }

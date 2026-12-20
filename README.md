@@ -17,6 +17,7 @@ These are skills I have authored or adapted. I hope you find them useful.
 - [`retro`](skills/retro/SKILL.md) - Runs a retrospective on the work you just finished and puts each lesson where the next session will load it, once you approve the plan. A rule that was written down and broken anyway becomes a proposed check, not a second copy.
 - [`eli5`](skills/eli5/SKILL.md) - Explains an unfamiliar topic to a smart adult who is new to it: a short walkthrough, then a comic-strip page when the topic has steps. Inspired by [Clarke](https://x.com/graceclarke)
 - [`council`](skills/council/SKILL.md) - Puts a real decision to a panel of independent advisor seats, then gives you the disagreement, what decides it, and a labelled recommendation. Inspired by decision-council (Fusion Software)
+- [`create-visual`](skills/create-visual/SKILL.md) - Turns results you already have into one HTML page you can attach: the answer on the first screen, the data class in the header, and nothing loaded from the network. Credits: [Bailon](https://github.com/nicobailon/visual-explainer)
 
 ## Install
 
@@ -29,7 +30,7 @@ repository as one plugin.
 codex plugin marketplace add tsudo/skills
 ```
 
-Then install `tsudo-skills` from the plugin picker. Add `--ref v1.6.0` to pin a
+Then install `tsudo-skills` from the plugin picker. Add `--ref v1.7.0` to pin a
 version instead of tracking `main`.
 
 ### ChatGPT

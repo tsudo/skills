@@ -1,0 +1,250 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT. Template for the create-visual skill. Copyright (c) 2026 Keith Crawford. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine of 12 controls have current evidence (synthetic example)</title>
+<style>
+:root {
+  color-scheme: light;
+  --header: #1f2937;
+  --page: #fafaf8; --surface-1: #f1f1ee; --card: #ffffff;
+  --text-primary: #1b1f24; --text-secondary: #4a5260; --text-muted: #626a76;
+  --grid: #ecebe6; --axis: #c9ccd1; --border: rgba(27, 31, 36, 0.12);
+  --series-1: #2f6db5; --series-2: #b0436e; --series-3: #2b7a78; --neutral-mark: #7b828d;
+  --good: #1f7a4d; --good-bg: #e5f3ea; --good-text: #165c3a;
+  --warning: #b7791f; --warn-bg: #fdf3dc; --warn-text: #7a5200;
+  --serious: #c2410c; --bad-bg: #fdece3; --bad-text: #9a330a;
+  --critical: #b42318; --crit-bg: #fce8e6; --crit-text: #912018;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary); font: 16px/1.5 var(--sans); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 8px; }
+h1 { font-size: 30px; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin-top: 40px; }
+h3 { font-size: 16px; }
+p { margin: 0 0 12px; max-width: 75ch; }
+a { color: var(--series-1); }
+code { font-family: var(--mono); font-size: 0.92em; overflow-wrap: anywhere; }
+.muted { color: var(--text-muted); } .small { font-size: 13px; }
+
+/* frame */
+.draft { background: var(--warn-bg); color: var(--warn-text); border-bottom: 2px solid var(--warning);
+  padding: 8px 24px; font-weight: 700; text-align: left; }
+header.band { background: var(--header); color: #fff; padding: 28px 0 22px; }
+header.band .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; font-size: 14px; color: #d1d5db; }
+header.band .class { border: 1px solid #fff; border-radius: 4px; padding: 0 8px; color: #fff; font-weight: 700; }
+.answer { font-size: 21px; line-height: 1.35; margin: 28px 0 20px; max-width: 60ch; }
+footer { margin: 48px 0 32px; padding-top: 16px; border-top: 1px solid var(--axis); }
+
+/* cards, tiles, chips */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin: 16px 0; }
+figure { margin: 0; } figcaption { color: var(--text-secondary); margin-bottom: 12px; }
+figcaption strong { color: var(--text-primary); display: block; font-size: 17px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .n { font-size: 34px; font-weight: 700; line-height: 1.1; }
+.tile .of { color: var(--text-muted); font-size: 14px; }
+.chip { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.chip.good { background: var(--good-bg); color: var(--good-text); }
+.chip.warn { background: var(--warn-bg); color: var(--warn-text); }
+.chip.bad { background: var(--bad-bg); color: var(--bad-text); }
+.chip.crit { background: var(--crit-bg); color: var(--crit-text); }
+.chip.none { background: var(--surface-1); color: var(--text-secondary); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+
+/* architecture: zones of component cards */
+.zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.zone { border: 1px dashed var(--axis); border-radius: 10px; padding: 12px; }
+.zone > h3 { color: var(--text-secondary); font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+.comp { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--series-1); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+.comp.s2 { border-left-color: var(--series-2); } .comp.s3 { border-left-color: var(--series-3); }
+.comp b { display: block; } .comp span { color: var(--text-secondary); font-size: 14px; }
+
+/* tables */
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--text-secondary); font-weight: 700; border-bottom: 1px solid var(--axis); white-space: nowrap; overflow-wrap: normal; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.keep { break-inside: avoid; }
+
+/* bars drawn with CSS: set --v to the share, 0 to 100 */
+.bar { background: var(--surface-1); border-radius: 4px; height: 12px; min-width: 120px; position: relative; }
+.bar > i { display: block; height: 100%; width: calc(var(--v) * 1%); background: var(--series-1); border-radius: 4px; }
+.bar.neutral > i { background: var(--neutral-mark); }
+.grid2 .bar { min-width: 60px; }
+.bar > b { position: absolute; top: -3px; bottom: -3px; left: calc(var(--t) * 1%); width: 2px; background: var(--text-primary); }
+
+svg { max-width: 100%; height: auto; display: block; }
+svg text { font: 13px var(--sans); fill: var(--text-primary); }
+svg .lbl { fill: var(--text-secondary); font-size: 12px; }
+details { margin: 12px 0; } summary { cursor: pointer; color: var(--text-secondary); font-weight: 700; }
+
+@media print {
+  body { background: #fff; font-size: 12px; }
+  header.band, .draft, .chip, .comp, .bar > i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card, .tile, .comp, figure, tr, .keep { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  tfoot { display: table-row-group; }
+  details > *:not(summary) { display: block; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Working visual only. Delete this bar from a share page. -->
+<div class="draft" data-cv="draft">Working draft. Not for sharing.</div>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Nine of 12 controls have current evidence</h1>
+    <div class="meta">
+      <span class="class" data-cv="class">Internal</span>
+      <span data-cv="snapshot">Snapshot as of 2026-01-15</span>
+      <span>Prepared by: AI agent, directed by Example Person</span>
+      <span>Synthetic example data</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <p class="answer">Nine of 12 sampled controls have evidence dated inside the review period. Two are partial and one has none.</p>
+
+  <!-- FIGURE: tiles. Counts by status, each with its total. -->
+  <div class="tiles">
+    <div class="tile"><div class="n">9 <span class="of">of 12</span></div><span class="chip good">Met</span></div>
+    <div class="tile"><div class="n">2 <span class="of">of 12</span></div><span class="chip warn">Partial</span></div>
+    <div class="tile"><div class="n">1 <span class="of">of 12</span></div><span class="chip bad">Gap</span></div>
+  </div>
+
+  <!-- FIGURE: bars against a target. --v is the value, --t the target, both 0 to 100. -->
+  <h2>Access reviews are the furthest from target</h2>
+  <div class="card"><figure>
+    <figcaption><strong>Two of three areas meet the 90% target</strong>The black tick is the target. Bars show the share of sampled items with current evidence.</figcaption>
+    <div class="scroll"><table>
+      <tr><th>Area</th><th>Share with current evidence</th><th class="num">Value</th><th>Status</th></tr>
+      <tr><td>Change management</td><td><div class="bar" style="--v:100;--t:90"><i></i><b></b></div></td><td class="num">4 of 4</td><td><span class="chip good">Met</span></td></tr>
+      <tr><td>Backup and recovery</td><td><div class="bar" style="--v:100;--t:90"><i></i><b></b></div></td><td class="num">4 of 4</td><td><span class="chip good">Met</span></td></tr>
+      <tr><td>Access reviews</td><td><div class="bar" style="--v:25;--t:90"><i></i><b></b></div></td><td class="num">1 of 4</td><td><span class="chip bad">Gap</span></td></tr>
+    </table></div>
+  </figure></div>
+
+  <!-- FIGURE: comparison. Same rows, same order, one card per option. -->
+  <h2>Option B closes the gap sooner, at a higher cost</h2>
+  <div class="grid2">
+    <div class="card"><h3>Option A: quarterly manual review</h3>
+      <table><tr><td>Time to first full review</td><td class="num">90 days</td></tr>
+      <tr><td>Reviewer hours per quarter</td><td class="num">40</td></tr>
+      <tr><td>New tooling</td><td><span class="chip none">None</span></td></tr></table></div>
+    <div class="card"><h3>Option B: automated monthly review</h3>
+      <table><tr><td>Time to first full review</td><td class="num">30 days</td></tr>
+      <tr><td>Reviewer hours per quarter</td><td class="num">12</td></tr>
+      <tr><td>New tooling</td><td><span class="chip warn">One workflow to build</span></td></tr></table></div>
+  </div>
+
+  <!-- FIGURE: coverage matrix. A word in every cell, never color alone. -->
+  <h2>One requirement has no mapped control</h2>
+  <div class="card"><figure>
+    <figcaption><strong>Framework Y, requirement 3 is the only empty row</strong>Each cell shows whether a mapped control exists and has evidence.</figcaption>
+    <div class="scroll"><table>
+      <tr><th>Requirement</th><th>System 1</th><th>System 2</th><th>System 3</th></tr>
+      <tr><td>Y-1 Access approval</td><td><span class="chip good">Met</span></td><td><span class="chip good">Met</span></td><td><span class="chip warn">Partial</span></td></tr>
+      <tr><td>Y-2 Change approval</td><td><span class="chip good">Met</span></td><td><span class="chip good">Met</span></td><td><span class="chip good">Met</span></td></tr>
+      <tr><td>Y-3 Periodic review</td><td><span class="chip bad">Gap</span></td><td><span class="chip bad">Gap</span></td><td><span class="chip none">Not in scope</span></td></tr>
+    </table></div>
+  </figure></div>
+
+  <!-- FIGURE: timeline. See references/figures.md for the coordinates. -->
+  <h2>The fix landed 6 days after detection</h2>
+  <div class="card"><figure>
+    <figcaption><strong>Detection to fix took 6 days; the 30-day clock was met</strong>Spans are to scale. Dates are from the synthetic source.</figcaption>
+    <svg viewBox="0 0 960 150" role="img" aria-label="Timeline from 2026-01-02 to 2026-02-01: detected 2026-01-02, fixed 2026-01-08, deadline 2026-02-01">
+      <line x1="40" y1="80" x2="920" y2="80" stroke="var(--axis)" stroke-width="2"/>
+      <rect x="40" y="70" width="176" height="20" rx="4" fill="var(--series-1)"/>
+      <rect x="216" y="70" width="704" height="20" rx="4" fill="var(--surface-1)" stroke="var(--axis)"/>
+      <circle cx="40" cy="80" r="7" fill="var(--text-primary)"/>
+      <circle cx="216" cy="80" r="7" fill="var(--good)"/>
+      <path d="M920 62 v36" stroke="var(--critical)" stroke-width="3" stroke-dasharray="5 4"/>
+      <text x="40" y="52">Detected</text><text x="40" y="116" class="lbl">2026-01-02</text>
+      <text x="216" y="52">Fixed</text><text x="216" y="116" class="lbl">2026-01-08</text>
+      <text x="920" y="52" text-anchor="end">30-day deadline</text><text x="920" y="116" class="lbl" text-anchor="end">2026-02-01</text>
+      <text x="128" y="138" class="lbl" text-anchor="middle">6 days open</text>
+      <text x="568" y="138" class="lbl" text-anchor="middle">24 days of margin</text>
+    </svg>
+  </figure></div>
+
+  <!-- FIGURE: flow. A verb on every arrow. -->
+  <h2>Every access request passes two approvals</h2>
+  <div class="card"><figure>
+    <figcaption><strong>The system owner approves after the manager</strong>Illustrative: the steps are in order, not to scale.</figcaption>
+    <svg viewBox="0 0 960 130" role="img" aria-label="Flow: requester submits to manager, manager approves to system owner, system owner grants access">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--text-secondary)"/></marker></defs>
+      <g fill="var(--card)" stroke="var(--text-secondary)" stroke-width="1.5">
+        <rect x="20" y="40" width="180" height="56" rx="8"/><rect x="290" y="40" width="180" height="56" rx="8"/>
+        <rect x="560" y="40" width="180" height="56" rx="8"/><rect x="830" y="40" width="110" height="56" rx="8" fill="var(--good-bg)" stroke="var(--good)"/>
+      </g>
+      <g stroke="var(--text-secondary)" stroke-width="1.5" marker-end="url(#arr)">
+        <line x1="200" y1="68" x2="288" y2="68"/><line x1="470" y1="68" x2="558" y2="68"/><line x1="740" y1="68" x2="828" y2="68"/>
+      </g>
+      <g text-anchor="middle">
+        <text x="110" y="73">Requester</text><text x="380" y="73">Manager</text><text x="650" y="73">System owner</text><text x="885" y="73">Access</text>
+        <text x="245" y="58" class="lbl">submits</text><text x="515" y="58" class="lbl">approves</text><text x="785" y="58" class="lbl">grants</text>
+      </g>
+    </svg>
+  </figure></div>
+
+  <!-- FIGURE: architecture. Zones of component cards; each link is a row with a verb. -->
+  <h2>Requests reach the database only through the API</h2>
+  <div class="card"><figure>
+    <figcaption><strong>Three zones; the browser never talks to the database</strong>Illustrative: grouping, not network topology.</figcaption>
+    <div class="zones">
+      <div class="zone"><h3>Client</h3>
+        <div class="comp"><b>Web app</b><span>Renders pages, holds no secrets</span></div></div>
+      <div class="zone"><h3>Service</h3>
+        <div class="comp s2"><b>API</b><span>Checks the session, applies rules</span></div>
+        <div class="comp s2"><b>Job runner</b><span>Sends the nightly export</span></div></div>
+      <div class="zone"><h3>Data</h3>
+        <div class="comp s3"><b>Database</b><span>Single writer: the API</span></div></div>
+    </div>
+    <div class="scroll"><table>
+      <tr><th>From</th><th>Verb</th><th>To</th></tr>
+      <tr><td>Web app</td><td>calls over HTTPS</td><td>API</td></tr>
+      <tr><td>API</td><td>reads and writes</td><td>Database</td></tr>
+      <tr><td>Job runner</td><td>reads nightly</td><td>Database</td></tr>
+    </table></div>
+  </figure></div>
+
+  <!-- Actions: a share page for a findings summary ends with these, taken from the source. -->
+  <section class="keep">
+  <h2>Actions</h2>
+  <div class="scroll"><table>
+    <tr><th>Action</th><th>Owner</th><th>Date</th></tr>
+    <tr><td>Run the overdue access review for System 1 and System 2</td><td>Director, Example Area (Example Person)</td><td class="date">2026-02-15</td></tr>
+  </table></div>
+  </section>
+
+  <details open><summary>Method and detail</summary>
+    <p>Twelve controls were sampled, four per area. Evidence counts as current when it is dated inside the review period.</p>
+  </details>
+
+  <footer data-cv="sources">
+    <h3>Claims and sources</h3>
+    <div class="scroll"><table>
+      <tr><th>Claim</th><th>Source</th><th>Basis</th></tr>
+      <tr><td>Nine of 12 controls have current evidence</td><td>Example review, "Results" table</td><td>Read</td></tr>
+      <tr><td>Access reviews: 1 of 4 (25%)</td><td>Example review, "Results" table, rows 9 to 12</td><td>Inferred: share worked out from the counts</td></tr>
+    </table></div>
+    <p class="small muted">Source: example/example-review.md. This page is a rendering of that source as of the snapshot date. The source is the record.</p>
+  </footer>
+
+</main>
+</body>
+</html>
