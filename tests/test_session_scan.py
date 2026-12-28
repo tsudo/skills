@@ -118,6 +118,52 @@ class SessionScan(unittest.TestCase):
         self.assertEqual(self.quotes(r), ["No, use pnpm"])
         self.assertEqual(r["session"]["user_turns"], 4)
 
+    def test_each_injected_block_is_stripped_and_words_beside_it_are_kept(self):
+        for tag in ("bash-input", "bash-stdout", "bash-stderr", "ide_selection", "ide_opened_file",
+                    "teammate-message", "user-prompt-submit-hook"):
+            block = f'<{tag} a="b">No, that is wrong. Always stop.</{tag}>'
+            with self.subTest(tag=tag, case="block alone"):
+                r = self.scan([typed("Build it"), user(block), typed(block)])
+                self.assertEqual(r["corrections"] + r["standing_instructions"], [])
+                self.assertEqual(r["session"]["user_turns"], 1)
+            with self.subTest(tag=tag, case="beside a message"):
+                r = self.scan([typed("Build it"), typed(block + "\nUse pnpm instead")])
+                self.assertEqual(self.quotes(r), ["Use pnpm instead"])
+                self.assertEqual(r["standing_instructions"], [])
+
+    def test_sidechain_messages_in_the_main_file_are_not_the_user(self):
+        queued_side = {**queued("No, wrong"), "isSidechain": True}
+        r = self.scan([user("Always stop", isSidechain=True), typed("Build it", isSidechain=False),
+                       user("No, wrong", isSidechain=True), queued_side, {**prompt(), "isSidechain": True},
+                       typed("No, use pnpm", isSidechain=False)])
+        self.assertEqual(self.quotes(r), ["No, use pnpm"])
+        self.assertEqual(r["standing_instructions"], [])
+        self.assertEqual(r["session"]["first_prompt"], "Build it")
+        self.assertEqual(r["totals"]["permission_prompts"]["total"], 1)
+
+    # Odd records are skipped and counted, never fatal, and what follows is still read.
+    def assert_skipped(self, odd):
+        after = [typed("No, use pnpm"), prompt()]
+        r = self.scan([typed("Build it"), odd, *after], {"agent-a.jsonl": [odd, prompt()]})
+        self.assertEqual(r["session"]["skipped_records"], 1)
+        self.assertEqual(r["subagents"][0]["skipped_records"], 1)
+        self.assertEqual(self.quotes(r)[-1], "No, use pnpm")
+        self.assertEqual(r["totals"]["permission_prompts"]["total"], 2)
+        return r
+
+    def test_a_line_that_is_a_list_is_skipped(self):
+        self.assert_skipped([1, 2])
+
+    def test_a_text_block_holding_null_is_skipped_and_the_text_beside_it_kept(self):
+        r = self.assert_skipped(typed([{"type": "text", "text": None}, {"type": "text", "text": "No, stop"}]))
+        self.assertEqual(self.quotes(r), ["No, stop", "No, use pnpm"])
+
+    def test_a_permission_source_of_null_is_skipped(self):
+        self.assert_skipped(prompt(source=None))
+
+    def test_a_known_record_in_an_unknown_shape_is_skipped(self):
+        self.assert_skipped({"type": "assistant", "timestamp": TS, "message": {"content": 5}})
+
     def test_runtime_text_is_not_taken_as_the_first_prompt(self):
         r = self.scan([user("Continue the summary", isCompactSummary=True), typed("Build it")])
         self.assertEqual(r["session"]["first_prompt"], "Build it")

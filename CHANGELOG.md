@@ -13,13 +13,19 @@ with what it describes.
   - reports the true count of every list in `totals` and names the lists it
     cut in `truncated`. It used to stop at 25 without saying so.
   - counts permission prompts and denials in subagents.
-  - no longer quotes notices, summaries, messages from other agents, pasted
-    text or quoted replies as the user's corrections.
+  - leaves out text the runtime marks as not the user's, and strips the kinds
+    of notice, summary, agent message, command output, paste and quoted reply
+    it knows. An unknown kind can still be quoted as the user's words where
+    the runtime does not mark who wrote a message.
+  - skips and counts records with an unexpected shape instead of stopping.
   - reads messages the user sent while the agent was working, which it missed.
   - recognizes "No, ..." and curly apostrophes as correction language.
   - finds `--verify-text` phrases that contain quotes or line breaks.
 - `eli5` 1.0.1 → 1.0.2. The comic strip draws the reader's own figure in the
   accent color, as its instructions say. The template's rule had no effect.
+  With no folder for generated pages, the output table now names the project
+  root as the place for the file, matching Step 4. It said the working
+  directory.
 - `altitude-check` 1.1.1 → 1.1.2. Step 7 now says what Step 8 already did:
   new tracker items are filed only after you approve them.
 - `create-visual` 1.0.0 → 1.0.1. The render check prints its temporary

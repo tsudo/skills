@@ -51,7 +51,8 @@ SKIP_PREFIXES = (
 )
 TAG_BLOCK = re.compile(
     r"<(system-reminder|command-message|command-name|command-args|local-command-(?:stdout|stderr|caveat)|"
-    r"side-sessions-event|widget_context_hint|artifact-view-context)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
+    r"side-sessions-event|widget_context_hint|artifact-view-context|bash-input|bash-stdout|bash-stderr|"
+    r"ide_selection|ide_opened_file|teammate-message|user-prompt-submit-hook)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
 # Text beside the user's words that they did not write: a paste, and the agent's lines they are replying to.
 PASTED = re.compile(r"<(pasted_content)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
 QUOTED_REPLY = re.compile(r"<!-- reply \d+ -->\n(?:>[^\n]*(?:\n|$))*")
@@ -74,11 +75,17 @@ def text_of(content) -> str:
         parts = []
         for block in content:
             if isinstance(block, dict) and block.get("type") == "text":
-                parts.append(block.get("text", ""))
+                if isinstance(block.get("text"), str):
+                    parts.append(block["text"])
             elif isinstance(block, str):
                 parts.append(block)
         return "\n".join(parts)
     return ""
+
+
+def has_unreadable_text(content) -> bool:
+    return isinstance(content, list) and any(
+        isinstance(b, dict) and b.get("type") == "text" and not isinstance(b.get("text"), str) for b in content)
 
 
 def origin_of(rec: dict) -> str | None:
@@ -118,9 +125,10 @@ def records(path: Path):
             if not line:
                 continue
             try:
-                yield json.loads(line)
-            except json.JSONDecodeError:
-                yield {"type": "__unparsed__"}
+                rec = json.loads(line)
+            except (ValueError, RecursionError):
+                rec = None
+            yield rec if isinstance(rec, dict) else {"type": "__unparsed__"}
 
 
 def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
@@ -169,9 +177,10 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
             add("standing_instructions", entry)
 
     messages = []  # (record with the origin, content, timestamp, version), judged once the file is read
-    for rec in records(path):
+
+    def read(rec: dict):
         rtype = rec.get("type")
-        ts = rec.get("timestamp")
+        ts = rec.get("timestamp") if isinstance(rec.get("timestamp"), str) else None
         if ts:
             out["first_ts"] = out["first_ts"] or ts
             out["last_ts"] = ts
@@ -180,9 +189,11 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
 
         decision = rec.get("permissionDecision")
         if isinstance(decision, dict):
-            src = decision.get("source", "")
+            src = decision.get("source")
             if decision.get("decision") not in (None, "accept"):
                 add("permission_denials", {"ts": ts, "decision": decision})
+            elif not isinstance(src, str):
+                out["skipped_records"] += 1  # an accept that does not say who gave it
             elif src.startswith("user_"):
                 add("permission_prompts", {"ts": ts, "source": src, "scope": decision.get("grantScope")})
 
@@ -204,10 +215,12 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
                     add("agents", {"type": inp.get("subagent_type", "general-purpose"), "description": inp.get("description")})
                 elif name in ("Write", "Edit", "NotebookEdit"):
                     p = inp.get("file_path") or inp.get("notebook_path")
-                    if p:
+                    if isinstance(p, str) and p:
                         out["files_written"].add(p)
         elif rtype == "user" and msg:
             content = msg.get("content")
+            if has_unreadable_text(content):
+                out["skipped_records"] += 1
             blocks = content if isinstance(content, list) else []
             results = [b for b in blocks if isinstance(b, dict) and b.get("type") == "tool_result"]
             for b in results:
@@ -228,16 +241,25 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
                         add("hook_denials", entry)
                     else:
                         add("tool_errors", entry)
-            if results or not is_main:
-                continue
-            messages.append((rec, content, ts, rec.get("version")))
-        elif rtype == "attachment" and is_main:
+            # Older versions kept a subagent's messages in the main file, marked as a sidechain.
+            if results or not is_main or rec.get("isSidechain"):
+                return
+            messages.append((rec, content, ts, str(rec.get("version"))))
+        elif rtype == "attachment" and is_main and not rec.get("isSidechain"):
             # A message the user sends while the agent is working is stored as an attachment.
             att = rec.get("attachment")
             if isinstance(att, dict) and att.get("type") == "queued_command":
-                messages.append((att, att.get("prompt"), ts, rec.get("version")))
+                if has_unreadable_text(att.get("prompt")):
+                    out["skipped_records"] += 1
+                messages.append((att, att.get("prompt"), ts, str(rec.get("version"))))
         elif rtype == "__unparsed__":
             out["skipped_records"] += 1
+
+    for rec in records(path):
+        try:
+            read(rec)
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+            out["skipped_records"] += 1  # a known record in a shape this script does not know
 
     marking = {version for source, _, _, version in messages if origin_of(source) == "human"}
     for source, content, ts, version in messages:
@@ -289,7 +311,7 @@ def main() -> int:
         s = scan_file(sp, a.max_items, is_main=False)
         sub_scans.append(s)
         subagents.append({
-            "file": sp.relative_to(sub_dir).as_posix(), "tools": s["tools"], "tool_errors": s["tool_errors"],
+            "file": sp.relative_to(sub_dir).as_posix(), "skipped_records": s["skipped_records"], "tools": s["tools"], "tool_errors": s["tool_errors"],
             "hook_denials": s["hook_denials"], "permission_denials": s["permission_denials"],
             "permission_prompts": s["permission_prompts"], "retry_loops": s["retry_loops"],
             "large_results": s["large_results"], "files_written": s["files_written"],
@@ -342,7 +364,7 @@ def main() -> int:
         "files_written": main_scan["files_written"],
         "subagents": subagents,
     }
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print(json.dumps(report, indent=1, ensure_ascii=False))
     return 0
 
