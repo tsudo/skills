@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works with or without an issue tracker. Given one - Linear, Jira, GitHub Issues - it reads a parent issue and its children; given none, it works from a plan, a task list, a pasted board export, or the session so far. Checks the tracker cannot answer are reported as not applicable rather than skipped. A read-only source is fine, since it proposes changes rather than making them. Writes a file only if you ask for one.
 metadata:
   author: "Keith Crawford"
-  version: "1.1.1"
+  version: "1.1.2"
   source-canon: "altitude-check"
   ported: "2026-08-29"
 ---
@@ -138,7 +138,7 @@ Judge against the goal, not against what is comfortable. **An assessment that ne
 - **Next thing.** One item, with the single reason it beats the runner-up. A choice, not a ranked list. If the answer is "carry on with what is already in progress," say that outright rather than leaving the section off.
 - **What comes after it.** Two to four items in dependency order.
 - **Stop.** Anything in progress that should not be, with the reason.
-- **Create.** Work the goal needs that nothing covers. On a writable tracker, file it with its dependency recorded. Otherwise write a complete specification per item - title, why the goal needs it, what blocks it, what it blocks, proposed priority - and say plainly that none of it is filed.
+- **Create.** Work the goal needs that nothing covers. On a writable tracker, file it with its dependency recorded once the user approves it (Step 8). Otherwise write a complete specification per item - title, why the goal needs it, what blocks it, what it blocks, proposed priority - and say plainly that none of it is filed.
 - **Re-rank.** Priority changes, each justified by what now waits on the item.
 
 ### Step 8 - Present, and write only if asked
@@ -183,7 +183,7 @@ In the session, always. In a file, on request. **These are sections, not a forma
 
 - **Write a file only when asked.** Most runs end in the session; that is the point of being able to run this in the middle of one. Someone asking where they stand has not asked for a document.
 - **The recommendation is a choice, not a menu.** Handing back five ranked options returns the judgment to the user, which is the work this skill exists to do.
-- **Step 7 creates, it does not describe.** "We should write that down later" has no trigger and nothing watching it. If the goal needs the work and the tracker is writable, it gets an item in this run. If it is not writable, a complete specification in the output is the deliverable.
+- **Step 7 creates, it does not describe.** "We should write that down later" has no trigger and nothing watching it. If the goal needs the work, the tracker is writable and the user approves, it gets an item in this run. If it is not writable, a complete specification in the output is the deliverable.
 - **No standing inventory, but always evidence.** Do not reproduce the task list, a status column, or a completion percentage - the source owns those and cannot go stale, while a copy is wrong at the next transition and gets trusted anyway. Do cite specific ids, dates, and counts against specific findings. "Five in flight, up from three" and "no movement since 02 June" are evidence for a verdict. A report with no ids and no dates in it cannot be checked, which is worse than one slightly out of date.
 - **Scope the query.** A whole-board pull stalls the run rather than failing it, which is harder to diagnose than an error.
 
