@@ -5,6 +5,26 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
+## v1.7.1 — 2026-12-28
+
+### Fixed
+
+- `retro` 2.0.0 → 2.0.1. The session scan:
+  - reports the true count of every list in `totals` and names the lists it
+    cut in `truncated`. It used to stop at 25 without saying so.
+  - counts permission prompts and denials in subagents.
+  - no longer quotes notices, summaries, messages from other agents, pasted
+    text or quoted replies as the user's corrections.
+  - reads messages the user sent while the agent was working, which it missed.
+  - recognizes "No, ..." and curly apostrophes as correction language.
+  - finds `--verify-text` phrases that contain quotes or line breaks.
+- `eli5` 1.0.1 → 1.0.2. The comic strip draws the reader's own figure in the
+  accent color, as its instructions say. The template's rule had no effect.
+- `altitude-check` 1.1.1 → 1.1.2. Step 7 now says what Step 8 already did:
+  new tracker items are filed only after you approve them.
+- `create-visual` 1.0.0 → 1.0.1. The render check prints its temporary
+  folder's path, so the cleanup works when each command runs in a new shell.
+
 ## v1.7.0 — 2026-12-19
 
 ### Added
