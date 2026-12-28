@@ -50,12 +50,16 @@ SKIP_PREFIXES = (
     "Background (from the session that started this one)",
 )
 # Blocks of text the user did not write. A paste is replaced by a marker, the rest are removed.
-BLOCK_TAG = re.compile(
-    r"<(/?)(system-reminder|local-command-(?:stdout|stderr|caveat)|side-sessions-event|widget_context_hint|"
+BLOCK_NAMES = (
+    r"(system-reminder|local-command-(?:stdout|stderr|caveat)|side-sessions-event|widget_context_hint|"
     r"artifact-view-context|bash-input|bash-stdout|bash-stderr|ide_selection|ide_opened_file|teammate-message|"
-    r"user-prompt-submit-hook|pasted_content)(?=[\s>])([^>]*)>")
-TAG_ID = re.compile(r"""\bid=["']?([^"'\s>]+)""")
-COMMAND_TAG = re.compile(r"</?command-(?:name|message|args)>")
+    r"user-prompt-submit-hook|pasted_content)")
+BLOCK_TAG = re.compile(r"<(/?)" + BLOCK_NAMES + r"(?=[\s>])[^<>]*>")
+# Anything that starts like a known tag, whole or not.
+BLOCK_TAG_START = re.compile(r"<\s*/?\s*" + BLOCK_NAMES, re.IGNORECASE)
+# The runtime gives each paste a random id, on both tags, that the pasted text cannot predict.
+PASTE = re.compile(r"""<pasted_content id=(["'][^"'<>]+["'])>.*?</pasted_content id=\1>""", re.DOTALL)
+COMMAND_TAG = re.compile(r"<\s*/?\s*command-(?:name|message|args)", re.IGNORECASE)
 COMMAND_ARGS = re.compile(r"<command-args>(.*)</command-args>", re.DOTALL)
 COMMAND_LABEL = re.compile(r"<(command-name|command-message)>.*?</\1>", re.DOTALL)
 # The agent's lines the user is replying to.
@@ -114,37 +118,32 @@ def from_user(rec: dict, text: str, origin_recorded: bool) -> bool:
 
 
 def strip_blocks(text: str) -> str | None:
-    """Remove the blocks the user did not write. None when it is unclear where a block ends.
+    """Remove the blocks the user did not write. None when there is any doubt where one ends.
 
-    A block can hold a literal tag, so that text from inside it looks as if it came after it. Where
-    both tags carry the same id the end is certain. Otherwise a block may hold no known tag, and no
-    text may stand between two blocks of one kind.
+    A block can hold a literal tag, so that text from inside it looks as if it came after it. So a
+    message is readable only if every known tag in it is whole, each block is closed by the next tag,
+    and no text stands between two blocks of one kind. The id on a paste settles where the paste
+    ends, but only in a message with no other block, since another block could hold a made-up paste.
     """
+    rest, pastes = PASTE.subn("[pasted text]", text)
+    if pastes:
+        return None if BLOCK_TAG_START.search(rest) else rest
     tags = list(BLOCK_TAG.finditer(text))
-    kept, pos, i = [], 0, 0
-    closed: dict[str, int] = {}  # kind -> how much was kept when a block without an id last closed
-    while i < len(tags):
-        start, name = tags[i], tags[i].group(2)
-        if start.group(1):
+    if len(tags) != len(BLOCK_TAG_START.findall(text)) or len(tags) % 2:
+        return None
+    kept, pos = [], 0
+    closed: dict[str, int] = {}  # kind -> how much was kept when a block of that kind last closed
+    for start, end in zip(tags[::2], tags[1::2]):
+        name = start.group(2)
+        if start.group(1) or not end.group(1) or end.group(2) != name:
             return None
         kept.append(text[pos:start.start()])
         if name in closed and "".join(kept[closed[name]:]).strip():
             return None
-        tag_id = TAG_ID.search(start.group(3))
-        end = None
-        for j in range(i + 1, len(tags)) if tag_id else ():
-            other = TAG_ID.search(tags[j].group(3))
-            if tags[j].group(1) and tags[j].group(2) == name and other and other.group(1) == tag_id.group(1):
-                end = j
-                break
-        if end is None:
-            end = i + 1
-            if end >= len(tags) or not tags[end].group(1) or tags[end].group(2) != name:
-                return None
-            closed[name] = len(kept) + (name == "pasted_content")
         if name == "pasted_content":
             kept.append("[pasted text]")
-        pos, i = tags[end].end(), end + 1
+        closed[name] = len(kept)
+        pos = end.end()
     return "".join(kept) + text[pos:]
 
 
