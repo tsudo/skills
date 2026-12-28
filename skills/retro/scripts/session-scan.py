@@ -4,10 +4,13 @@
 """Read-only scan of one Claude Code session transcript for the retro skill.
 
 Finds <projects-dir>/*/<session-id>.jsonl, reads it and its subagent
-transcripts (<session-id>/subagents/agent-*.jsonl), and prints one JSON
+transcripts (agent-*.jsonl under <session-id>/subagents/), and prints one JSON
 object of evidence: corrections in the user's own words, tool errors, hook
 denials, permission prompts, retry loops, oversized tool results, skills,
 agents, MCP servers, and files touched. It writes nothing.
+
+Lists stop at --max-items. "totals" holds the true count of each, for the main
+session and its subagents, and "truncated" names the lists that were cut.
 
 The transcript format is internal to Claude Code and can change between
 versions. Unknown record shapes are skipped and counted, never fatal.
@@ -30,16 +33,33 @@ LARGE_RESULT_BYTES = 20_000
 RETRY_RUN = 3
 
 CORRECTION = re.compile(
-    r"\b(no[,.!]|not that|wrong|don'?t|do not|stop|wait|hold on|undo|revert|"
-    r"instead|i said|i asked|already (said|told)|again|actually|that'?s not|"
-    r"why did you|you (missed|forgot|skipped)|should have|shouldn'?t have)\b",
+    r"\bno(?=[,.!]|\s*$)|"
+    r"\b(not that|wrong|don['\u2019]?t|do not|stop|wait|hold on|undo|revert|"
+    r"instead|i said|i asked|already (said|told)|again|actually|that['\u2019]?s not|"
+    r"why did you|you (missed|forgot|skipped)|should have|shouldn['\u2019]?t have)\b",
     re.IGNORECASE,
 )
 STANDING = re.compile(r"\b(always|never|from now on|every time|going forward|default to)\b", re.IGNORECASE)
 HOOK_DENY = re.compile(r"(hook|PreToolUse|PostToolUse|check-[\w-]+\.sh).{0,200}(denied|blocked|refused|deny)", re.IGNORECASE | re.DOTALL)
-# Injected text that is not the user typing. Reminder and command tags are stripped, not skipped.
-SKIP_PREFIXES = ("Base directory for this skill", "<task-notification", "[SYSTEM NOTIFICATION")
-TAG_BLOCK = re.compile(r"<(system-reminder|command-message|command-name|command-args|local-command-stdout)[^>]*>.*?</\1>", re.DOTALL)
+# Injected text that is not the user typing, for records that carry no origin. Reminder and
+# command tags are stripped, not skipped, because the user's words can sit beside them.
+SKIP_PREFIXES = (
+    "Base directory for this skill", "<task-notification", "[SYSTEM NOTIFICATION",
+    "This session is being continued from a previous conversation",
+    "Another Claude session sent a message", "Task (from the session that started this one)",
+    "Background (from the session that started this one)",
+)
+TAG_BLOCK = re.compile(
+    r"<(system-reminder|command-message|command-name|command-args|local-command-(?:stdout|stderr|caveat)|"
+    r"side-sessions-event|widget_context_hint|artifact-view-context)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
+# Text beside the user's words that they did not write: a paste, and the agent's lines they are replying to.
+PASTED = re.compile(r"<(pasted_content)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
+QUOTED_REPLY = re.compile(r"<!-- reply \d+ -->\n(?:>[^\n]*(?:\n|$))*")
+# Lists cut at --max-items; every one gets a true count in "totals".
+CAPPED = (
+    "corrections", "standing_instructions", "answers", "tool_errors", "hook_denials", "permission_denials",
+    "permission_prompts", "retry_loops", "large_results", "skills", "agents", "files_written",
+)
 
 
 def find_transcript(session_id: str, projects_dir: Path) -> Path | None:
@@ -59,6 +79,22 @@ def text_of(content) -> str:
                 parts.append(block)
         return "\n".join(parts)
     return ""
+
+
+def origin_of(rec: dict) -> str | None:
+    origin = rec.get("origin")
+    return origin.get("kind") if isinstance(origin, dict) else None
+
+
+def from_user(rec: dict, text: str, origin_recorded: bool) -> bool:
+    """False when the runtime wrote this record: notices, summaries, messages from other agents."""
+    if rec.get("isMeta") or rec.get("isCompactSummary") or text.lstrip().startswith(SKIP_PREFIXES):
+        return False
+    if origin_of(rec):
+        return origin_of(rec) == "human"
+    # Where this version marks the user's messages, an unmarked one is not theirs, apart from slash
+    # commands. Older versions and headless runs mark nothing, so there the filters above decide.
+    return not origin_recorded or text.lstrip().startswith("<command-")
 
 
 def clip(s: str, n: int = 300) -> str:
@@ -100,10 +136,39 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
         "skipped_records": 0, "first_prompt": None, "first_ts": None, "last_ts": None, "cwd": None,
     }
 
+    totals = collections.Counter()
+
     def add(key, item):
+        totals[key] += 1
         if len(out[key]) < max_items:
             out[key].append(item)
 
+    def add_user_text(source: dict, content, ts, origin_recorded: bool):
+        """Record one message, if it is the user's. `source` is the record that carries its origin."""
+        text = text_of(content)
+        if text.lstrip().startswith("[Request interrupted by user"):
+            out["interrupts"] += 1
+            return
+        if not text.strip() or not from_user(source, text, origin_recorded):
+            return
+        args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
+        clean = QUOTED_REPLY.sub("", PASTED.sub("[pasted text]", TAG_BLOCK.sub("", text))).strip()
+        if args:
+            clean = (clean + " " + args.group(1)).strip()
+        if not clean:
+            return
+        out["user_turns"] += 1
+        entry = {"ts": ts, "quote": clip(clean, 400)}
+        if source.get("textNotTyped"):
+            entry["not_typed"] = True
+        if out["first_prompt"] is None:
+            out["first_prompt"] = clip(clean, 300)
+        elif CORRECTION.search(clean):
+            add("corrections", entry)
+        if STANDING.search(clean):
+            add("standing_instructions", entry)
+
+    messages = []  # (record with the origin, content, timestamp, version), judged once the file is read
     for rec in records(path):
         rtype = rec.get("type")
         ts = rec.get("timestamp")
@@ -165,27 +230,18 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
                         add("tool_errors", entry)
             if results or not is_main:
                 continue
-            text = text_of(content)
-            if not text.strip() or text.lstrip().startswith(SKIP_PREFIXES):
-                continue
-            if "[Request interrupted by user" in text:
-                out["interrupts"] += 1
-                continue
-            args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
-            clean = TAG_BLOCK.sub("", text).strip()
-            if args:
-                clean = (clean + " " + args.group(1)).strip()
-            if not clean:
-                continue
-            out["user_turns"] += 1
-            if out["first_prompt"] is None:
-                out["first_prompt"] = clip(clean, 300)
-            elif CORRECTION.search(clean):
-                add("corrections", {"ts": ts, "quote": clip(clean, 400)})
-            if STANDING.search(clean):
-                add("standing_instructions", {"ts": ts, "quote": clip(clean, 400)})
+            messages.append((rec, content, ts, rec.get("version")))
+        elif rtype == "attachment" and is_main:
+            # A message the user sends while the agent is working is stored as an attachment.
+            att = rec.get("attachment")
+            if isinstance(att, dict) and att.get("type") == "queued_command":
+                messages.append((att, att.get("prompt"), ts, rec.get("version")))
         elif rtype == "__unparsed__":
             out["skipped_records"] += 1
+
+    marking = {version for source, _, _, version in messages if origin_of(source) == "human"}
+    for source, content, ts, version in messages:
+        add_user_text(source, content, ts, version in marking)
 
     retries, run_name, run_len, run_err = [], None, 0, 0
     for name, err in seq + [("__end__", False)]:
@@ -200,7 +256,10 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
     out["tools"] = dict(tools.most_common())
     out["mcp_servers"] = dict(mcp.most_common())
     out["retry_loops"] = retries[:max_items]
+    totals["retry_loops"] = len(retries)
+    totals["files_written"] = len(out["files_written"])
     out["files_written"] = sorted(out["files_written"])[:max_items]
+    out["totals"] = totals
     return out
 
 
@@ -225,19 +284,30 @@ def main() -> int:
 
     main_scan = scan_file(main_path, a.max_items, is_main=True)
     sub_dir = main_path.with_suffix("") / "subagents"
-    subagents = []
-    for sp in sorted(sub_dir.glob("agent-*.jsonl")) if sub_dir.is_dir() else []:
+    subagents, sub_scans = [], []
+    for sp in sorted(sub_dir.rglob("agent-*.jsonl")) if sub_dir.is_dir() else []:
         s = scan_file(sp, a.max_items, is_main=False)
+        sub_scans.append(s)
         subagents.append({
-            "file": sp.name, "tools": s["tools"], "tool_errors": s["tool_errors"],
-            "hook_denials": s["hook_denials"], "large_results": s["large_results"],
-            "files_written": s["files_written"],
+            "file": sp.relative_to(sub_dir).as_posix(), "tools": s["tools"], "tool_errors": s["tool_errors"],
+            "hook_denials": s["hook_denials"], "permission_denials": s["permission_denials"],
+            "permission_prompts": s["permission_prompts"], "retry_loops": s["retry_loops"],
+            "large_results": s["large_results"], "files_written": s["files_written"],
         })
+
+    totals = {}
+    for key in CAPPED:
+        in_main, in_subs = main_scan["totals"][key], sum(s["totals"][key] for s in sub_scans)
+        totals[key] = {"main": in_main, "subagents": in_subs, "total": in_main + in_subs}
+    truncated = [k for k in CAPPED if any(s["totals"][k] > len(s[k]) for s in [main_scan, *sub_scans])]
 
     t0, t1 = parse_ts(main_scan["first_ts"]), parse_ts(main_scan["last_ts"])
     verify = None
     if a.verify_text:
-        verify = a.verify_text in main_path.read_text(encoding="utf-8", errors="replace")
+        raw = main_path.read_text(encoding="utf-8", errors="replace")
+        # The file holds JSON, so quotes, line breaks and some letters are stored escaped.
+        forms = {a.verify_text, *(json.dumps(a.verify_text, ensure_ascii=e)[1:-1] for e in (True, False))}
+        verify = any(form in raw for form in forms)
 
     report = {
         "ok": True,
@@ -254,6 +324,8 @@ def main() -> int:
             "first_prompt": main_scan["first_prompt"],
             "skipped_records": main_scan["skipped_records"],
         },
+        "totals": totals,
+        "truncated": truncated,
         "corrections": main_scan["corrections"],
         "standing_instructions": main_scan["standing_instructions"],
         "answers": main_scan["answers"],
