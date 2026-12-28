@@ -36,5 +36,6 @@ It looks for `<projects-dir>/*/<session-id>.jsonl` (default `~/.claude/projects`
 
 - The transcript format is internal to Claude Code. Record types the script does not know are ignored. `skipped_records`, for the session and for each subagent, counts records it could not read in full: lines that did not parse, and known records with a missing or odd value.
 - User messages include the ones sent while the agent was working. Notices, summaries, messages from other agents, pasted text and quoted replies are left out. Where the runtime version does not mark who wrote a message, that rests on known wording, and a new kind of notice can slip through.
+- `session.unquoted_messages` counts messages with a part left out because the script could not tell the user's words from injected text, such as command output holding a literal closing tag. When it is above zero, a correction may be missing: look in the conversation.
 - `corrections` is a coarse filter. Judge each one: "no, that's fine" is not a correction.
 - Other runtimes keep transcripts in other formats, or not at all. The script does not read them.

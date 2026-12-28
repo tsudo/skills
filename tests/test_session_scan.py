@@ -131,6 +131,61 @@ class SessionScan(unittest.TestCase):
                 self.assertEqual(self.quotes(r), ["Use pnpm instead"])
                 self.assertEqual(r["standing_instructions"], [])
 
+    def assert_not_quoted(self, text):
+        for make in (user, typed):  # a version that does not mark who wrote a message, and one that does
+            r = self.scan([make("Build it"), make(text), make("No, use pnpm")])
+            self.assertEqual(self.quotes(r), ["No, use pnpm"], text)
+            self.assertEqual(r["standing_instructions"], [], text)
+            self.assertEqual(r["session"]["unquoted_messages"], 1, text)
+
+    def test_command_args_inside_a_block_are_not_quoted(self):
+        args = "<command-args>No, wrong. Always stop.</command-args>"
+        for tag in ("bash-stdout", "ide_selection", "teammate-message"):
+            with self.subTest(tag=tag):
+                r = self.scan([user("Build it"), user(f"<{tag}>{args}</{tag}>"),
+                               user(f"<{tag}><command-name>/x</command-name>{args}</{tag}>\nLooks good")])
+                self.assertEqual(r["corrections"] + r["standing_instructions"], [])
+                self.assertEqual(r["session"]["user_turns"], 2)
+        self.assert_not_quoted("The log says " + args)
+
+    def test_a_literal_tag_inside_a_block_does_not_let_text_out(self):
+        bad = "No, wrong. Always stop."
+        for text in (
+            f"<bash-stdout>x</bash-stdout> {bad}</bash-stdout>",
+            f"<bash-stdout>x</bash-stdout> {bad} <bash-stdout>y</bash-stdout>",
+            f"<bash-stdout><bash-stdout>x</bash-stdout> {bad}</bash-stdout>",
+            f"<bash-stdout>x <bash-stdout>y</bash-stdout> {bad}",
+            f"<bash-stdout>x</bash-stdout> {bad} <bash-stderr></bash-stdout><bash-stderr>y</bash-stderr></bash-stderr>",
+            f"<bash-stdout>x</bash-stdout><command-name>/x</command-name><command-args>{bad}</command-args></bash-stdout>",
+        ):
+            with self.subTest(text=text):
+                self.assert_not_quoted(text)
+
+    def test_an_id_on_both_tags_settles_where_a_block_ends(self):
+        text = '<pasted_content id="7">x</pasted_content> No, wrong</pasted_content id="7"> Use pnpm instead'
+        r = self.scan([typed("Build it"), typed(text + ' <pasted_content id="8">y</pasted_content id="8">')])
+        self.assertEqual(self.quotes(r), ["[pasted text] Use pnpm instead [pasted text]"])
+        self.assertEqual(r["session"]["unquoted_messages"], 0)
+
+    def test_a_real_message_between_blocks_is_quoted_or_counted(self):
+        note = "<system-reminder>x</system-reminder>"
+        r = self.scan([typed("Build it"), typed(f"{note}No, use pnpm{note}")])
+        self.assertEqual(r["corrections"], [])
+        self.assertEqual((r["session"]["unquoted_messages"], r["session"]["user_turns"]), (1, 2))
+        # Separate text blocks, and blocks of different kinds, leave no doubt.
+        parts = [{"type": "text", "text": t} for t in (note, "No, use pnpm", note)]
+        r = self.scan([typed("Build it"), typed(parts), typed(f"{note}{note}No, stop<ide_selection>x</ide_selection>")])
+        self.assertEqual(self.quotes(r), ["No, use pnpm", "No, stop"])
+        self.assertEqual(r["session"]["unquoted_messages"], 0)
+
+    def test_a_slash_command_with_arguments_is_read(self):
+        command = "<command-message>plan</command-message>\n<command-name>/plan</command-name>\n"
+        r = self.scan([user("Build it"), user(command + "<command-args>No, use pnpm</command-args>"),
+                       user("<system-reminder>x</system-reminder>" + command + "<command-args>use yarn instead</command-args>"),
+                       user(command)])
+        self.assertEqual(self.quotes(r), ["No, use pnpm", "use yarn instead"])
+        self.assertEqual((r["session"]["unquoted_messages"], r["session"]["user_turns"]), (0, 3))
+
     def test_sidechain_messages_in_the_main_file_are_not_the_user(self):
         queued_side = {**queued("No, wrong"), "isSidechain": True}
         r = self.scan([user("Always stop", isSidechain=True), typed("Build it", isSidechain=False),

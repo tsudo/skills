@@ -17,6 +17,8 @@ with what it describes.
     of notice, summary, agent message, command output, paste and quoted reply
     it knows. An unknown kind can still be quoted as the user's words where
     the runtime does not mark who wrote a message.
+  - counts a message in `unquoted_messages`, rather than quoting it, when a
+    literal tag makes it unclear which words are the user's.
   - skips and counts records with an unexpected shape instead of stopping.
   - reads messages the user sent while the agent was working, which it missed.
   - recognizes "No, ..." and curly apostrophes as correction language.

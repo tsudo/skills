@@ -49,13 +49,18 @@ SKIP_PREFIXES = (
     "Another Claude session sent a message", "Task (from the session that started this one)",
     "Background (from the session that started this one)",
 )
-TAG_BLOCK = re.compile(
-    r"<(system-reminder|command-message|command-name|command-args|local-command-(?:stdout|stderr|caveat)|"
-    r"side-sessions-event|widget_context_hint|artifact-view-context|bash-input|bash-stdout|bash-stderr|"
-    r"ide_selection|ide_opened_file|teammate-message|user-prompt-submit-hook)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
-# Text beside the user's words that they did not write: a paste, and the agent's lines they are replying to.
-PASTED = re.compile(r"<(pasted_content)\b[^>]*>.*?</\1\b[^>]*>", re.DOTALL)
+# Blocks of text the user did not write. A paste is replaced by a marker, the rest are removed.
+BLOCK_TAG = re.compile(
+    r"<(/?)(system-reminder|local-command-(?:stdout|stderr|caveat)|side-sessions-event|widget_context_hint|"
+    r"artifact-view-context|bash-input|bash-stdout|bash-stderr|ide_selection|ide_opened_file|teammate-message|"
+    r"user-prompt-submit-hook|pasted_content)(?=[\s>])([^>]*)>")
+TAG_ID = re.compile(r"""\bid=["']?([^"'\s>]+)""")
+COMMAND_TAG = re.compile(r"</?command-(?:name|message|args)>")
+COMMAND_ARGS = re.compile(r"<command-args>(.*)</command-args>", re.DOTALL)
+COMMAND_LABEL = re.compile(r"<(command-name|command-message)>.*?</\1>", re.DOTALL)
+# The agent's lines the user is replying to.
 QUOTED_REPLY = re.compile(r"<!-- reply \d+ -->\n(?:>[^\n]*(?:\n|$))*")
+LEADING_REPLY = re.compile(r"\A\s*" + QUOTED_REPLY.pattern)
 # Lists cut at --max-items; every one gets a true count in "totals".
 CAPPED = (
     "corrections", "standing_instructions", "answers", "tool_errors", "hook_denials", "permission_denials",
@@ -68,9 +73,9 @@ def find_transcript(session_id: str, projects_dir: Path) -> Path | None:
     return hits[0] if hits else None
 
 
-def text_of(content) -> str:
+def texts_of(content) -> list[str]:
     if isinstance(content, str):
-        return content
+        return [content]
     if isinstance(content, list):
         parts = []
         for block in content:
@@ -79,8 +84,12 @@ def text_of(content) -> str:
                     parts.append(block["text"])
             elif isinstance(block, str):
                 parts.append(block)
-        return "\n".join(parts)
-    return ""
+        return parts
+    return []
+
+
+def text_of(content) -> str:
+    return "\n".join(texts_of(content))
 
 
 def has_unreadable_text(content) -> bool:
@@ -102,6 +111,58 @@ def from_user(rec: dict, text: str, origin_recorded: bool) -> bool:
     # Where this version marks the user's messages, an unmarked one is not theirs, apart from slash
     # commands. Older versions and headless runs mark nothing, so there the filters above decide.
     return not origin_recorded or text.lstrip().startswith("<command-")
+
+
+def strip_blocks(text: str) -> str | None:
+    """Remove the blocks the user did not write. None when it is unclear where a block ends.
+
+    A block can hold a literal tag, so that text from inside it looks as if it came after it. Where
+    both tags carry the same id the end is certain. Otherwise a block may hold no known tag, and no
+    text may stand between two blocks of one kind.
+    """
+    tags = list(BLOCK_TAG.finditer(text))
+    kept, pos, i = [], 0, 0
+    closed: dict[str, int] = {}  # kind -> how much was kept when a block without an id last closed
+    while i < len(tags):
+        start, name = tags[i], tags[i].group(2)
+        if start.group(1):
+            return None
+        kept.append(text[pos:start.start()])
+        if name in closed and "".join(kept[closed[name]:]).strip():
+            return None
+        tag_id = TAG_ID.search(start.group(3))
+        end = None
+        for j in range(i + 1, len(tags)) if tag_id else ():
+            other = TAG_ID.search(tags[j].group(3))
+            if tags[j].group(1) and tags[j].group(2) == name and other and other.group(1) == tag_id.group(1):
+                end = j
+                break
+        if end is None:
+            end = i + 1
+            if end >= len(tags) or not tags[end].group(1) or tags[end].group(2) != name:
+                return None
+            closed[name] = len(kept) + (name == "pasted_content")
+        if name == "pasted_content":
+            kept.append("[pasted text]")
+        pos, i = tags[end].end(), end + 1
+    return "".join(kept) + text[pos:]
+
+
+def user_words(text: str) -> str | None:
+    """What the user wrote in one text block. None when it cannot be told apart from injected text."""
+    text = strip_blocks(LEADING_REPLY.sub("", text))
+    if text is None:
+        return None
+    text = text.strip()
+    if text.startswith(("<command-name>", "<command-message>")):
+        args = COMMAND_ARGS.search(text)
+        text = COMMAND_LABEL.sub("", COMMAND_ARGS.sub("", text)).strip()
+        if COMMAND_TAG.search(text):
+            return None
+        text = (text + " " + args.group(1).strip()).strip() if args else text
+    elif COMMAND_TAG.search(text):
+        return None
+    return "" if text.startswith(SKIP_PREFIXES) else QUOTED_REPLY.sub("", text).strip()
 
 
 def clip(s: str, n: int = 300) -> str:
@@ -140,7 +201,7 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
     out = {
         "tool_errors": [], "hook_denials": [], "permission_denials": [], "permission_prompts": [],
         "large_results": [], "skills": [], "agents": [], "files_written": set(), "corrections": [],
-        "standing_instructions": [], "answers": [], "interrupts": 0, "user_turns": 0, "assistant_turns": 0,
+        "standing_instructions": [], "answers": [], "interrupts": 0, "user_turns": 0, "unquoted_messages": 0, "assistant_turns": 0,
         "skipped_records": 0, "first_prompt": None, "first_ts": None, "last_ts": None, "cwd": None,
     }
 
@@ -159,10 +220,12 @@ def scan_file(path: Path, max_items: int, is_main: bool) -> dict:
             return
         if not text.strip() or not from_user(source, text, origin_recorded):
             return
-        args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
-        clean = QUOTED_REPLY.sub("", PASTED.sub("[pasted text]", TAG_BLOCK.sub("", text))).strip()
-        if args:
-            clean = (clean + " " + args.group(1)).strip()
+        words = [user_words(t) for t in texts_of(content)]
+        clean = "\n".join(w for w in words if w)
+        if None in words:
+            out["unquoted_messages"] += 1
+            if not clean and origin_of(source) == "human":
+                clean = "[message not quoted: unclear which words are the user's]"
         if not clean:
             return
         out["user_turns"] += 1
@@ -343,6 +406,7 @@ def main() -> int:
             "user_turns": main_scan["user_turns"],
             "assistant_turns": main_scan["assistant_turns"],
             "interrupts": main_scan["interrupts"],
+            "unquoted_messages": main_scan["unquoted_messages"],
             "first_prompt": main_scan["first_prompt"],
             "skipped_records": main_scan["skipped_records"],
         },
