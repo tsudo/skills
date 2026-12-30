@@ -24,6 +24,7 @@ These are skills I have authored or adapted. I hope you find them useful.
 Text you paste into an AI tool. Each one says what it needs. The full list is in [`prompts/`](prompts/README.md).
 
 - [Genealogy research](prompts/genealogy-research.md) - Builds your family tree as far back as the evidence allows, and grades every link.
+- [Household disaster plan](prompts/household-disaster-plan.md) - Asks about your home, then writes a short disaster plan and a contacts card. Written for homes in Arkansas.
 - [iPhone attention audit](prompts/iphone-attention-audit.md) - Asks how you use your phone, looks at your screens, and suggests changes one at a time.
 
 ## Install
