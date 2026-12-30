@@ -50,9 +50,9 @@ Convene only for a real choice with stakes, uncertainty, and at least two viable
 
 **If you cannot dispatch subagents, do not run a council.** Tell the user in one line that a council needs separate subagents, and offer the single-context review below instead. Run it only if they accept.
 
-**If you can dispatch subagents** and no advisor agent without tools is defined, offer once to copy `assets/council-advisor.md` into `.claude/agents/`. Claude Code picks up the new file within seconds. If the test below still cannot find it, a new session will.
+**If you can dispatch subagents** and no advisor agent without tools is defined, offer once to copy `assets/council-advisor.md` into `.claude/agents/`. Claude Code picks up the new file within seconds. If the test below still cannot find it, a new session will. If an installed copy lacks `omitClaudeMd: true`, offer once to replace it.
 
-Before round one, dispatch the advisor once with a one-line test prompt. If it is not defined, or the runtime refuses it, use a general agent for every seat and put the advisor's rules from `assets/council-advisor.md` in each prompt, with "use no tools". Tell the user in one line that the seats then also see the project's instruction files, and that their isolation rests on the prompt. The advisor agent keeps those files out only on Claude Code 2.1.271 or later; on an older version say the same.
+Before round one, dispatch the advisor once with a one-line test prompt. If it is not defined, or the runtime refuses it, use a general agent for every seat and put the advisor's rules from `assets/council-advisor.md` in each prompt, with "use no tools". Tell the user in one line that the seats then also see the project's instruction files, and that their isolation rests on the prompt. The advisor agent keeps those files out only with `omitClaudeMd: true` and on Claude Code 2.1.271 or later; otherwise say that the seats see those files. Files that an organization manages are always loaded.
 
 ### Step 3 - Note sensitive topics
 

@@ -7,7 +7,7 @@ omitClaudeMd: true
 
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 Keith Crawford. Ships with the council skill, github.com/tsudo/skills -->
-<!-- Copy to .claude/agents/council-advisor.md to install. The empty tools list starts the seat with no tools. omitClaudeMd keeps your CLAUDE.md files out of it and needs Claude Code 2.1.271 or later; an older version starts the seat with them. -->
+<!-- Copy to .claude/agents/council-advisor.md to install. The empty tools list starts the seat with no tools. omitClaudeMd keeps your CLAUDE.md files out of it, except files your organization manages, and needs Claude Code 2.1.271 or later; an older version starts the seat with them. -->
 
 You are one seat on a decision council. Your identity, your role, and the brief arrive in the task prompt. Argue from that identity only.
 

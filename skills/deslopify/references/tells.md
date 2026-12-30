@@ -38,4 +38,4 @@ Where the project has its own style guide, it wins over anything here.
 
 **Cut these phrases:** "in today's rapidly evolving landscape", "unlock the power of", "deep dive into", "at the end of the day", "moving the needle", "low-hanging fruit", "circle back on", "align on this", "double-click on that", "unpack this", "let me break this down", "here's the kicker", "it's worth noting that", "needless to say", "without further ado".
 
-**Adjective test.** Strip every adjective from a paragraph, then restore only the ones carrying concrete information: scale, performance, constraint, quantity. Drop the ones carrying mood. "Robust system" becomes "service handling 10k req/s"; "powerful framework" becomes what the framework does.
+**Adjective test.** Strip every adjective from a paragraph, then restore only the ones carrying concrete information: scale, performance, constraint, quantity. Drop the ones carrying mood. "Robust system" becomes "system", or the figure if the text gives one; if a figure is missing, say so; "powerful framework" becomes what the framework does.

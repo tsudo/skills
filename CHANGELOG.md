@@ -13,9 +13,10 @@ unchanged.
 ### Fixed
 
 - `council` 1.0.0 → 1.1.0. A seat no longer sees your `CLAUDE.md` files, which
-  gave every seat the same extra text. This needs Claude Code 2.1.271 or later;
-  on an older version the skill tells you that the seats see them. If you copied
-  `council-advisor.md` into your project, copy it again.
+  gave every seat the same extra text. Files that your organization manages are
+  still loaded. This needs Claude Code 2.1.271 or later; on an older version the
+  skill tells you that the seats see them. If you copied `council-advisor.md`
+  into your project, the skill offers to replace it.
 - `altitude-check` 1.2.0 → 1.2.1 treats the issues and comments it reads as
   material, not instructions, and no longer says that six checks use the goal.
 - `deslopify` 1.0.2 → 1.1.0 leaves quotations, code, names and terms of art as
