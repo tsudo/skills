@@ -5,7 +5,7 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
-## v1.8.0 — Unreleased
+## v1.8.0 — 2026-12-30
 
 Every skill was read again by someone who did not write it. `retro` is
 unchanged.
@@ -43,7 +43,7 @@ unchanged.
   said twice are said once. The test inputs of `deslopify` moved to `tests/`.
 - `CONTRIBUTING.md` asks for credits in the README, where they already are.
 
-## v1.7.2 — 2026-12-30
+## v1.7.2 — not released on its own, part of v1.8.0
 
 ### Fixed
 
