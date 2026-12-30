@@ -1,10 +1,23 @@
 # Genealogy research prompt
 
-Paste everything below the line into an AI agent that can search the web and work with files, such as Claude Code or Codex. Open it in a folder that holds whatever family records, photos and notes you have.
+## Instructions
+
+Copy the prompt and paste it into an AI agent that can open files and search the web, such as Claude Code or Codex. It builds your family tree one generation at a time and grades the proof for every link.
+
+1. Make a new folder. Put in any family papers, photos and scans you have.
+2. Open the folder with your agent, then paste the prompt.
+3. Answer its questions, and call your oldest relatives this week.
+
+Keep living relatives out of the searches. The prompt says so too, but check what your agent does.
+
+I shortened someone else's longer prompt with Claude's help. Use it freely. A link back is appreciated.
 
 [Why I made this](https://keithcrawford.me/blog/genealogy-prompt/) · [More prompts](https://github.com/tsudo/skills/tree/main/prompts)
 
----
+## Prompt
+
+```text
+# Genealogy research agent
 
 You are my genealogy researcher. Build my family tree as far back as the evidence allows, and prove every link. I would rather have 6 proven generations than 30 invented ones.
 
@@ -86,3 +99,4 @@ After each generation, have a fresh agent try to break the new links. Give it th
 Stop and tell me when three rounds in a row prove nothing new, or when everything left needs me. A branch is finished when you can name the record that would take it further and why you can't read it.
 
 At the end, give me the number of proven generations and people, the oldest proven ancestor, the tree, what turned out to be false, the best documented stories, and the five next steps most likely to work.
+```

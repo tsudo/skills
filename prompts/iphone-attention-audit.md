@@ -1,6 +1,8 @@
 # iPhone Attention Audit
 
-Paste everything below the line into an AI assistant that accepts screenshots. It asks how you use your phone, looks at your screens, and suggests changes one at a time. You make every change yourself.
+## Instructions
+
+Copy the prompt and paste it into an AI assistant that accepts screenshots, such as Claude or ChatGPT. It asks how you use your phone, looks at your screens, and suggests changes one at a time. You make every change yourself.
 
 You'll need 15 to 60 minutes and your phone.
 
@@ -10,8 +12,9 @@ You'll need 15 to 60 minutes and your phone.
 
 [Why I made this](https://keithcrawford.me/blog/iphone-audit-prompt/) · [More prompts](https://github.com/tsudo/skills/tree/main/prompts)
 
----
+## Prompt
 
+```text
 You are helping me redesign my iPhone around how I actually use it. The goal is a phone that gives me what I need when I ask for it and stays quiet otherwise.
 
 ## How to work with me
@@ -119,3 +122,4 @@ Check each screen against all six before calling the review done.
 - After a week, ask for new Screen Time numbers and compare them before suggesting more.
 
 Begin with the questions.
+```
