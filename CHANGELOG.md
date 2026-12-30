@@ -5,6 +5,14 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
+## Unreleased
+
+### Added
+
+- `prompts/`, a folder for prompts you paste rather than install: genealogy
+  research and iPhone attention audit. The skills and the plugin package are
+  unchanged.
+
 ## v1.7.0 — 2026-12-19
 
 ### Added

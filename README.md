@@ -19,6 +19,13 @@ These are skills I have authored or adapted. I hope you find them useful.
 - [`council`](skills/council/SKILL.md) - Puts a real decision to a panel of independent advisor seats, then gives you the disagreement, what decides it, and a labelled recommendation. Inspired by decision-council (Fusion Software)
 - [`create-visual`](skills/create-visual/SKILL.md) - Turns results you already have into one HTML page you can attach: the answer on the first screen, the data class in the header, and nothing loaded from the network. Credits: [Bailon](https://github.com/nicobailon/visual-explainer)
 
+## Prompts
+
+Text you paste into an AI tool. Each one says what it needs. The full list is in [`prompts/`](prompts/README.md).
+
+- [Genealogy research](prompts/genealogy-research.md) - Builds your family tree as far back as the evidence allows, and grades every link.
+- [iPhone attention audit](prompts/iphone-attention-audit.md) - Asks how you use your phone, looks at your screens, and suggests changes one at a time.
+
 ## Install
 
 Claude Code installs each skill separately. Codex and ChatGPT install the whole
