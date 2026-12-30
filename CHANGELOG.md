@@ -39,8 +39,7 @@ with what it describes.
 ### Added
 
 - `prompts/`, a folder for prompts you paste rather than install: genealogy
-  research and iPhone attention audit. The skills and the plugin package are
-  unchanged.
+  research and iPhone attention audit.
 
 ## v1.7.0 — 2026-12-19
 
