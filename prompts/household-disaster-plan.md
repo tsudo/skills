@@ -16,7 +16,7 @@ Plan on about half an hour, and a way to print or copy out what it writes.
 
 The rules in it come from public safety advice, including Ready.gov, FEMA, the National Weather Service, the Red Cross, the FDA and Arkansas's emergency agency. The sources, the paper plan and the paper contacts cards are at [arwx.info/plan](https://arwx.info/plan/). That page holds the current prompt. If this copy ever differs, use the one there.
 
-**How it was tried.** On 30 December 2026 we ran it with four made-up households, on a large and a small AI model, with another AI playing the people. No real family has tested it yet. If you do, [tell us what went wrong](https://github.com/tsudo/skills/issues).
+**How it was tried.** On 30 December 2026 we tried it with four made-up households, and changed the wording as we found faults. Another AI played the people. The final wording was tried with all four on a small AI model, and with two of them on a larger one. No real family has tested it yet. If you do, [tell us what went wrong](https://github.com/tsudo/skills/issues).
 
 Claude helped write it. Use it freely. A link back is appreciated.
 
