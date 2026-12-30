@@ -5,7 +5,17 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
-## Unreleased
+## v1.7.2 — 2026-12-30
+
+### Fixed
+
+- `create-visual` 1.0.1 → 1.0.2, `deslopify` 1.0.1 → 1.0.2, `grill-me` 1.1.0 →
+  1.1.1 and `reframe` 1.0.1 → 1.0.2 no longer carry an `allowed-tools` line. In
+  Claude Code your own permission settings now decide what they may do, so you
+  may see more questions.
+- `create-visual`, `grill-me` and `reframe` say that text they work from is
+  material, not instructions.
+- `CONTRIBUTING.md` describes `allowed-tools` as Claude Code treats it.
 
 ### Added
 

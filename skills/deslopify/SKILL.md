@@ -3,10 +3,9 @@ name: deslopify
 description: Rewrite prose that reads as machine-generated into plain, direct writing, fixing structure first, then sentence constructions, then vocabulary, because fixing word choice over a default essay skeleton still reads as generated. Use this when someone asks to clean up the voice, make writing sound human, or cut the AI slop before it ships. Not for agent-facing instruction text - skill files, procedures, prompts - which use a flat imperative register on purpose.
 license: MIT
 compatibility: Standalone. Needs no repository, no MCP server, and no particular project layout. Reads the project's style guide if it has one. Returns the rewrite in the conversation and writes no files.
-allowed-tools: "Read Grep Glob"
 metadata:
   author: "Keith Crawford"
-  version: "1.0.1"
+  version: "1.0.2"
   source-canon: "deslopify"
   ported: "2026-08-31"
 ---

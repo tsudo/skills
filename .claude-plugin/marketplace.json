@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Portable Agent Skills for Claude Code, Codex, and other agent runtimes.",
-    "version": "1.7.1"
+    "version": "1.7.2"
   },
   "plugins": [
     {
@@ -17,7 +17,7 @@
       "skills": [
         "./skills/reframe"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "Keith Crawford",
         "url": "https://keithcrawford.me"
@@ -41,7 +41,7 @@
       "skills": [
         "./skills/grill-me"
       ],
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": {
         "name": "Keith Crawford",
         "url": "https://keithcrawford.me"
@@ -89,7 +89,7 @@
       "skills": [
         "./skills/deslopify"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "Keith Crawford",
         "url": "https://keithcrawford.me"
@@ -185,7 +185,7 @@
       "skills": [
         "./skills/create-visual"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": {
         "name": "Keith Crawford",
         "url": "https://keithcrawford.me"
