@@ -20,8 +20,8 @@ So a skill:
 - includes `license: MIT` frontmatter and a footer carrying the author, the
   copyright line, an SPDX identifier, and an absolute link to the repository
   LICENSE, so a copied folder still names its terms
-- credits any source it took method from in a `## Credits` section, naming the
-  author, their repository, the licence, and the commit you read it at
+- credits any source it took method from on the skill's line in `README.md`,
+  with a link to the author's repository
 
 Three commands check most of that:
 
@@ -37,11 +37,10 @@ grep -rn '\.\./' skills/<name>
 additive, and two of them are worth explaining because they look like promises
 they do not make.
 
-`allowed-tools` is Claude-compatible metadata. Claude Code reads it and scopes
-the skill accordingly; OpenAI runtimes ignore it. It is a hint about what a
-skill needs, not a permission grant anywhere, and it is not a security boundary
-on any runtime. Keep it accurate, and do not write a skill that depends on it
-being enforced.
+`allowed-tools` is a permission grant in Claude Code: the tools it names run
+without a question while the skill is at work. It does not limit the skill to
+those tools, and OpenAI runtimes ignore it. Leave it out. Then each person's own
+settings decide what may run.
 
 `compatibility` is prose for a human deciding whether to install. Nothing parses
 it. Say what the skill needs and what it writes, including what it does when the

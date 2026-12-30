@@ -64,7 +64,7 @@ If the points span very different scales (hours and months), don't force one sca
 
 ## Flow
 
-Boxes are 180 wide and 56 high on one row, 90 apart. Up to four boxes fit on a row at 960; for more, add a second row 90 lower and raise the `viewBox` height. Each arrow is a `<line>` with `marker-end="url(#arr)"` and a verb label above its middle. A decision is two arrows leaving one box, each labelled with its condition. Use a tinted box (`fill="var(--good-bg)"`) only for the end state.
+Boxes are 180 wide and 56 high on one row, 90 apart. Three boxes fit on a row at 960, or four if the last is 110 wide; for more, add a second row 90 lower and raise the `viewBox` height. Each arrow is a `<line>` with `marker-end="url(#arr)"` and a verb label above its middle. A decision is two arrows leaving one box, each labelled with its condition. Use a tinted box (`fill="var(--good-bg)"`) only for the end state.
 
 Keep `id="arr"` unique: if a page has two flows, name the second marker `arr2`.
 
@@ -76,17 +76,11 @@ Group components into zones (client, service, data; or team, system, vendor) wit
 
 ## Change review
 
-A before-and-after page for a code change, a policy revision or a configuration change. Lead with what changed and why in one sentence, then counts as tiles (files or sections added, changed, removed), then the comparison cards for the parts whose behavior changed, then a table of every changed item with a status chip (`good` added, `warn` changed, `bad` removed). Verify every count against the source diff before writing it, and name the source revision in the claims table.
-
-## Recap
-
-A page that rebuilds the mental model of a piece of work for someone coming back to it. Lead with what the work is and where it stands, then the architecture or flow figure, a timeline of what happened in the window (default two weeks), the decisions with their dates, and what is open next as the source states it. Don't infer next steps the source doesn't name.
+Tiles count files or sections added, changed and removed. The comparison cards show the parts whose behavior changed. Every changed item gets a status chip: `good` added, `warn` changed, `bad` removed. Verify every count against the source diff before writing it, and name the source revision in the claims table.
 
 ## Trend by period
 
 One measure across a few periods (months, quarters), several measures side by side. Use small multiples: one bar table per measure in `div class="grid2"`, one row per period, each table scaled to its own largest value. Earlier periods use `class="bar neutral"`; the period the question is about uses the plain `bar`, so the accent falls on it. Print each value beside its bar and give the change from the period before as a number ("15, up from 4"). Tables under `grid2` keep header cells on one line; if a column still clips at 760 wide, shorten its header.
-
-For a page whose question is "did X get worse?" and whose source states no conclusion, headings give what changed and by how much, never the verdict: "Q4 had the most breaches: 15, up from 4", not "Q4 got worse".
 
 ## Charts the template doesn't have
 

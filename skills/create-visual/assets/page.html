@@ -93,6 +93,7 @@ details { margin: 12px 0; } summary { cursor: pointer; color: var(--text-seconda
   h2 { break-after: avoid; }
   tfoot { display: table-row-group; }
   details > *:not(summary) { display: block; }
+  details::details-content { content-visibility: visible; block-size: auto; }
   a { color: inherit; text-decoration: none; }
 }
 </style>
@@ -138,7 +139,7 @@ details { margin: 12px 0; } summary { cursor: pointer; color: var(--text-seconda
   </figure></div>
 
   <!-- FIGURE: comparison. Same rows, same order, one card per option. -->
-  <h2>Option B closes the gap sooner, at a higher cost</h2>
+  <h2>Option B closes the gap sooner, but needs a workflow built</h2>
   <div class="grid2">
     <div class="card"><h3>Option A: quarterly manual review</h3>
       <table><tr><td>Time to first full review</td><td class="num">90 days</td></tr>
