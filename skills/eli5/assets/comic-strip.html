@@ -89,8 +89,7 @@
   .outline { fill: none; stroke: var(--line); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .solid   { fill: var(--panel); stroke: var(--line); stroke-width: 2.2; }
   .dot     { fill: var(--line); }
-  .yours .outline, .yours .solid { stroke: var(--accent); }
-  .yours .dot { fill: var(--accent); }
+  .yours { --line: var(--accent); }
   .move     { fill: none; stroke: var(--line); stroke-width: 2.2; marker-end: url(#tip); }
   .move.key { stroke: var(--accent); marker-end: url(#tip-key); }
   .tip      { fill: var(--line); }

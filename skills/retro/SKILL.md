@@ -5,7 +5,7 @@ license: MIT
 compatibility: Standalone. Works best in a project with an agent instruction file such as CLAUDE.md or AGENTS.md, and uses the project's issue tracker when one is connected. An optional script reads Claude Code transcripts (Python 3.11+); elsewhere it works from the conversation. Writes nothing until you answer the routing plan, and only inside the project unless you approve a destination outside it. Where no writable location exists, returns the plan and the proposed text in the conversation.
 metadata:
   author: "Keith Crawford"
-  version: "2.0.0"
+  version: "2.0.1"
   source-canon: "retro"
   ported: "2026-12-04"
 ---
@@ -63,7 +63,7 @@ Do not put findings into this question; that anchors the answer. Where the runti
 python3 scripts/session-scan.py --session-id ${CLAUDE_SESSION_ID} --verify-text "<a phrase from the user's first message>"
 ```
 
-When the user points to a transcript file instead, run it with `--transcript <path>` in place of `--session-id`, and take the `--verify-text` phrase from the first user message in that file. Use `python` where `python3` is not the name. The script reads `~/.claude/projects/*/<session-id>.jsonl` and the session's subagent transcripts, writes nothing, and prints JSON: corrections and "always / never" instructions in the user's own words, answers to question prompts, tool errors, hook denials, permission prompts, retry loops, oversized tool results, skills and subagents used, and files written. Field meanings: `references/session-scan.md`. If `verify_text_found` is `false`, it read the wrong file: say so and do not use it. If the session id is empty, Python is missing, or the runtime is not Claude Code, skip the scan in one line and work from the conversation.
+When the user points to a transcript file instead, run it with `--transcript <path>` in place of `--session-id`, and take the `--verify-text` phrase from the first user message in that file. Use `python` where `python3` is not the name. The script reads `~/.claude/projects/*/<session-id>.jsonl` and the session's subagent transcripts, writes nothing, and prints JSON: corrections and "always / never" instructions in the user's own words, answers to question prompts, tool errors, hook denials, permission prompts, retry loops, oversized tool results, skills and subagents used, and files written. Lists stop at 25 items: take every count from `totals`, which includes subagents, and when `truncated` names a list you need, run it again with a higher `--max-items`. An item marked `not_typed` was sent by the user but not typed by them, such as an accepted suggestion; do not quote it as their words. Field meanings: `references/session-scan.md`. If `verify_text_found` is `false`, it read the wrong file: say so and do not use it. If the session id is empty, Python is missing, or the runtime is not Claude Code, skip the scan in one line and work from the conversation.
 
 **From the session:**
 

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works with or without an issue tracker. Given one - Linear, Jira, GitHub Issues - it reads a parent issue and its children; given none, it works from a plan, a task list, a pasted board export, or the session so far. Checks the tracker cannot answer are reported as not applicable rather than skipped. A read-only source is fine, since it proposes changes rather than making them. Writes a file only if you ask for one.
 metadata:
   author: "Keith Crawford"
-  version: "1.1.1"
+  version: "1.2.0"
   source-canon: "altitude-check"
   ported: "2026-08-29"
 ---
@@ -138,14 +138,14 @@ Judge against the goal, not against what is comfortable. **An assessment that ne
 - **Next thing.** One item, with the single reason it beats the runner-up. A choice, not a ranked list. If the answer is "carry on with what is already in progress," say that outright rather than leaving the section off.
 - **What comes after it.** Two to four items in dependency order.
 - **Stop.** Anything in progress that should not be, with the reason.
-- **Create.** Work the goal needs that nothing covers. On a writable tracker, file it with its dependency recorded. Otherwise write a complete specification per item - title, why the goal needs it, what blocks it, what it blocks, proposed priority - and say plainly that none of it is filed.
+- **Create.** Work the goal needs that nothing covers. On a writable tracker, file it with its dependency recorded once the user approves it (Step 8). Otherwise write a complete specification per item - title, why the goal needs it, what blocks it, what it blocks, proposed priority - and say plainly that none of it is filed.
 - **Re-rank.** Priority changes, each justified by what now waits on the item.
 
 ### Step 8 - Present, and write only if asked
 
 Show the findings and the recommendation together. Tag each Phase A finding `Verified` if you read it in the source, or `Inferred` if you deduced it from titles, states, or dates. Every recommendation carries its reason.
 
-**A hygiene fix is a tracker-only thing, and it is narrow:** clearing a dependency on something already finished, or correcting a state the tracker itself contradicts. `Verified` ones can be applied without asking, **in an interactive run only** - see the non-interactive rule two paragraphs down, which overrides this one entirely. Everything else - creating work, changing a priority, changing a state, anything judgement-shaped - stops for explicit approval.
+**A hygiene fix is a tracker-only thing, and it is narrow:** clearing a dependency on something already finished, or correcting a state the tracker itself contradicts. List the `Verified` ones together, so that one yes can cover them all, and apply them only after that yes. Everything else - creating work, changing a priority, changing a state, anything judgement-shaped - stops for its own explicit approval.
 
 **Never edit the user's own files on this authority.** Correcting a plan document, a README, or a design note is not hygiene however obviously right it looks, because those are the source you were reading rather than a tracker's bookkeeping. Propose the edit and let them make it. This skill never mutates a tracker, and never touches a document, on its own authority.
 
@@ -171,7 +171,7 @@ In the session, always. In a file, on request. **These are sections, not a forma
 - **Order a whole board.** Ranking everything by priority, dependency, and size has no goal to judge against. This judges one body of work against its own stated end state, which is why it can conclude that real, well-formed work should stop. Ranking cannot reach that conclusion.
 - **Look backward at a session for learnings.** This is about position and next action.
 - **Decide the open questions.** It surfaces them with their options and leaves the choice with the user.
-- **Change anything unattended.** Every create, re-rank, relation fix, and state change needs its own approval.
+- **Change anything unattended.** Every create, re-rank, and state change needs its own approval. Only the listed hygiene fixes can share one.
 - **Assess two bodies of work at once.** Neither goal gets judged properly.
 - **Maintain a filing system.** It reads a prior note if you have one and writes a new one if you ask. It does not own a directory, a naming scheme, or a chain.
 
@@ -183,7 +183,7 @@ In the session, always. In a file, on request. **These are sections, not a forma
 
 - **Write a file only when asked.** Most runs end in the session; that is the point of being able to run this in the middle of one. Someone asking where they stand has not asked for a document.
 - **The recommendation is a choice, not a menu.** Handing back five ranked options returns the judgment to the user, which is the work this skill exists to do.
-- **Step 7 creates, it does not describe.** "We should write that down later" has no trigger and nothing watching it. If the goal needs the work and the tracker is writable, it gets an item in this run. If it is not writable, a complete specification in the output is the deliverable.
+- **Step 7 creates, it does not describe.** "We should write that down later" has no trigger and nothing watching it. If the goal needs the work, the tracker is writable and the user approves, it gets an item in this run. If it is not writable, a complete specification in the output is the deliverable.
 - **No standing inventory, but always evidence.** Do not reproduce the task list, a status column, or a completion percentage - the source owns those and cannot go stale, while a copy is wrong at the next transition and gets trusted anyway. Do cite specific ids, dates, and counts against specific findings. "Five in flight, up from three" and "no movement since 02 June" are evidence for a verdict. A report with no ids and no dates in it cannot be checked, which is worse than one slightly out of date.
 - **Scope the query.** A whole-board pull stalls the run rather than failing it, which is harder to diagnose than an error.
 
