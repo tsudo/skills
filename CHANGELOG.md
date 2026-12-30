@@ -5,6 +5,15 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
+## Unreleased
+
+### Added
+
+- `prompts/household-disaster-plan.md`, a prompt that asks about your home and
+  writes a short disaster plan and a contacts card. It is written for homes in
+  Arkansas. The current text is at [arwx.info/plan](https://arwx.info/plan/);
+  `scripts/check-prompt-copies.py` says whether this copy still matches it.
+
 ## v1.7.1 — 2026-12-30
 
 ### Fixed
