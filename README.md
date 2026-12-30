@@ -38,7 +38,7 @@ repository as one plugin.
 codex plugin marketplace add tsudo/skills
 ```
 
-Then install `tsudo-skills` from the plugin picker. Add `--ref v1.7.2` to pin a
+Then install `tsudo-skills` from the plugin picker. Add `--ref v1.8.0` to pin a
 version instead of tracking `main`.
 
 ### ChatGPT
@@ -62,7 +62,7 @@ Swap `reframe` for any skill above.
 ### Manual install
 
 ```bash
-cp -r skills/reframe ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/reframe ~/.claude/skills/
 ```
 
 | Runtime | Destination |

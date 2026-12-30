@@ -353,7 +353,7 @@ def build_archives(root: Path, manifest: dict, skill_dirs: list[Path], out_dir: 
             for path in sorted(directory.rglob("*")):
                 if path.is_file():
                     archive.write(path, str(path.relative_to(root)).replace("\\", "/"))
-    print(f"  built {plugin_zip.relative_to(root)}")
+    print(f"  built {plugin_zip}")
 
     for directory in skill_dirs:
         skill_zip = out_dir / f"{directory.name}.zip"
@@ -361,7 +361,7 @@ def build_archives(root: Path, manifest: dict, skill_dirs: list[Path], out_dir: 
             for path in sorted(directory.rglob("*")):
                 if path.is_file():
                     archive.write(path, str(path.relative_to(directory.parent)).replace("\\", "/"))
-        print(f"  built {skill_zip.relative_to(root)}")
+        print(f"  built {skill_zip}")
 
 
 def validate(root: Path) -> Findings:

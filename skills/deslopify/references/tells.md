@@ -29,7 +29,7 @@ Where the project has its own style guide, it wins over anything here.
 | **Em-dash stacking.** "The system — designed for scale — handled the load — barely" | One em-dash pair per paragraph maximum; commas or separate sentences otherwise. The rule is one, not zero |
 | **Staccato fragment-pairs.** "Not bigger. Better." / "This isn't config. It's control." | Write the full sentence. Let the point carry itself |
 | **Isocolon metaphor-pairs.** "A garden needs tending; a mind needs feeding" | Make the literal claim without the matched-clause symmetry |
-| **Fake agency.** "The logs become searchable records", "The system decides to retry" | Give the action a real subject: "you can search the logs", "the system retries on failure" |
+| **Fake agency.** "The logs become searchable records", "The system decides to retry" | Give the action a real subject: "you can search the logs", "the system retries" |
 | **Elegant variation.** One thing called "document", then "file", then "record" across three sentences | Pick one term and reuse it. Repeating the word is clearer than swapping synonyms to avoid repeating it. This applies only where the words name the same thing. Distinct qualifiers usually mean distinct things - "merchant record" and "settlement document" are two objects, not one word swapped; bare synonyms for one referent are the case to collapse. Where you cannot tell, keep them apart and say you could not confirm it |
 
 ## Layer 3 - Vocabulary

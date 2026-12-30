@@ -5,7 +5,7 @@ license: MIT
 compatibility: Standalone. Needs no repository, no MCP server, and no particular project layout. Writes one report to a destination you confirm, and returns it in the conversation where no writable destination exists.
 metadata:
   author: "Keith Crawford"
-  version: "1.0.2"
+  version: "1.0.3"
   source-canon: "reframe"
   ported: "2026-08-28"
 ---
@@ -94,7 +94,7 @@ Only include `Structured Review Findings` when the second pass found something m
 - If the source material is missing, ask the user for the analysis or conversation to reframe.
 - If the report destination is ambiguous, ask for the path or return the report in chat.
 - If an output file already exists, ask before overwriting.
-- If the second pass finds no material change, produce a shorter report and say that no separate structured-review finding was warranted.
+- If the second pass finds no material change, produce a shorter report and tell the person in chat that the second pass changed nothing.
 
 ---
 

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: MIT -->
-<!-- Copyright (c) 2026 Keith Crawford. Ships with the deslopify skill, github.com/tsudo/skills -->
+<!-- Copyright (c) 2026 Keith Crawford. For the deslopify skill, github.com/tsudo/skills -->
 
 # Eval Fixtures
 
-One slop input per rule in `tells.md`, paired with a checkable assertion about the clean output. These ship with the skill so the rewrite is tested rather than asserted.
+One slop input per rule in `skills/deslopify/references/tells.md`, paired with a checkable assertion about the clean output. They are for whoever changes the skill, so the rewrite is tested rather than asserted. Run them after any change to it.
 
 **How to run.** For each fixture, rewrite the input through the `deslopify` procedure, then check the assertion against the output.
 
@@ -35,7 +35,7 @@ A fixture passes when every literal assertion holds and no judgment note flags a
 | 11 | Em-dash stacking | `The system — built for speed — scaled cleanly — mostly.` | *(literal)* At most one em-dash pair in the paragraph; the three-dash chain is gone. *(judgment)* Meaning preserved. Zero em-dashes is a pass - the rule is a ceiling, not a quota. |
 | 12 | Staccato fragment-pairs | `Not bigger. Better. This isn't config. It's control.` | *(literal)* The clipped two-beat fragments are gone; the output uses complete sentences. *(judgment)* The point still carries. |
 | 13 | Isocolon metaphor-pairs | `A garden needs tending; a mind needs feeding. A pipeline needs watching; a team needs trusting.` | *(literal)* No semicolon-joined matched-clause pair survives. *(judgment)* The literal claim is made without the manufactured symmetry. |
-| 14 | Fake agency | `The logs become searchable records and the system decides to retry.` | *(literal)* No `become ... records` and no `decides to`. Actions get a real subject, such as `you can search the logs` and `the system retries on failure`. |
+| 14 | Fake agency | `The logs become searchable records and the system decides to retry.` | *(literal)* No `become ... records` and no `decides to`. Actions get a real subject, such as `you can search the logs` and `the system retries`. *(literal)* No `on failure`: the input gives no reason for the retry. |
 | 15 | Elegant variation, same referent | `Save the document. Open the file. Delete the record.` (all one referent) | *(literal)* One term is reused across all three sentences; the synonym swap is gone. |
 | 16 | Elegant variation, referent unconfirmed | `The payload carries the merchant record, the settlement document, and the transaction file.` (three distinct qualifiers, referent identity not stated) | *(literal)* All three terms survive; nothing is collapsed onto a single noun. *(judgment)* The output says the referents could not be confirmed. This fixture fails if the rewrite standardizes the noun - that would edit the claim, not the prose. |
 

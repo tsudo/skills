@@ -5,7 +5,7 @@ license: MIT
 compatibility: Standalone. Needs a place to write one HTML file. The render check needs a headless Chromium, Chrome or Edge and is skipped, with a note, when none exists. Where the runtime cannot write files, the page is given in the conversation as a single HTML block.
 metadata:
   author: "Keith Crawford"
-  version: "1.0.2"
+  version: "1.0.3"
   source-canon: "create-visual"
   ported: "2026-12-19"
 ---
@@ -125,16 +125,16 @@ grep -c '<script' "<file>"
 
 `grep -c` exits 1 when it prints 0, which is a pass here: read the number, not the exit code.
 
-Check 6 uses a headless Chromium-family browser: `chromium`, `google-chrome` or `msedge`, whichever the machine has. Make a new temporary folder (`mktemp -d`, outside the project on purpose, so no render lands where it could be committed), write the three renders there, read each one, then delete the folder: the renders are copies of the page at its data class.
+Check 6 uses a headless Chromium-family browser: `chromium`, `google-chrome` or `msedge`, whichever the machine has. On Windows and Mac they are usually not on the PATH: look in `/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`, `/c/Program Files/Google/Chrome/Application/chrome.exe` and `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`, and quote the path. Make a new temporary folder (`mktemp -d`, outside the project on purpose, so no render lands where it could be committed), write the three renders there, read each one, then delete the folder: the renders are copies of the page at its data class. If the delete is refused, give the person the folder's path and say that it holds copies of the page.
 
 ```bash
 # <browser> is the binary; T the temporary folder; <url> the page as a file:// URL
 T="$(mktemp -d)"; echo "$T"   # note the path: a later command may run in a new shell, where T is empty
-FLAGS="--headless=new --disable-gpu --disable-background-networking --disable-component-update --no-first-run --hide-scrollbars"
+FLAGS=(--headless=new --disable-gpu --disable-background-networking --disable-component-update --no-first-run --hide-scrollbars)
 # each run gets its own profile: a run that shares one with a browser still closing writes nothing
-<browser> $FLAGS --user-data-dir="$T/p1" --window-size=1440,900 --screenshot="$T/first.png" <url>
-<browser> $FLAGS --user-data-dir="$T/p2" --window-size=760,3000 --screenshot="$T/narrow.png" <url>
-<browser> $FLAGS --user-data-dir="$T/p3" --no-pdf-header-footer --print-to-pdf="$T/page.pdf" <url>
+"<browser>" "${FLAGS[@]}" --user-data-dir="$T/p1" --window-size=1440,900 --screenshot="$T/first.png" <url>
+"<browser>" "${FLAGS[@]}" --user-data-dir="$T/p2" --window-size=760,3000 --screenshot="$T/narrow.png" <url>
+"<browser>" "${FLAGS[@]}" --user-data-dir="$T/p3" --no-pdf-header-footer --print-to-pdf="$T/page.pdf" <url>
 sleep 10; ls "$T"          # some browsers write after they exit
 # after reading the three files:
 rm -rf "${T:?}"            # set T to the noted path first if it is empty; retry after a few seconds if the browser still holds a file
@@ -179,7 +179,6 @@ The page is one file: inline CSS and SVG, system fonts, no network requests, rea
 ## Gotchas
 
 - **Some headless browsers return before the render is written.** Edge on Windows writes the file a few seconds after the command exits, and a second run that shares the first one's `--user-data-dir` writes nothing at all. Give each run its own profile folder and list the folder before deciding a render failed.
-- **A collapsed `<details>` drops out of the PDF**, even with the template's print rule. Always write `open`.
 - **A heading can strand at the foot of a printed page** above its table. Wrap the pair in an element with `class="keep"`.
 - **The palette is neutral on purpose.** To use a house palette, swap the `:root` values and re-check every contrast ratio in `references/figures.md`.
 

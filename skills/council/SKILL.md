@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs a runtime that can dispatch subagents, such as Claude Code. Without subagents it does not simulate a council; it offers a clearly labelled single-context review instead. Optionally ships a Claude Code advisor agent with no file, shell, or web tools; where a build will not start it, seats run on a general agent told to use no tools. Writes a report only if you ask for one.
 metadata:
   author: "Keith Crawford"
-  version: "1.0.0"
+  version: "1.1.0"
   source-canon: "council"
   ported: "2026-11-17"
 ---
@@ -50,9 +50,9 @@ Convene only for a real choice with stakes, uncertainty, and at least two viable
 
 **If you cannot dispatch subagents, do not run a council.** Tell the user in one line that a council needs separate subagents, and offer the single-context review below instead. Run it only if they accept.
 
-**If you can dispatch subagents** and no advisor agent without tools is defined, offer once to copy `assets/council-advisor.md` into `.claude/agents/`. Agent definitions usually load at session start, so it may not be usable until the next session.
+**If you can dispatch subagents** and no advisor agent without tools is defined, offer once to copy `assets/council-advisor.md` into `.claude/agents/`. Claude Code picks up the new file within seconds. If the test below still cannot find it, a new session will.
 
-Before round one, dispatch the advisor once with a one-line test prompt. If it is not defined, or the runtime refuses it, use a general agent for every seat and put the advisor's rules from `assets/council-advisor.md` in each prompt, with "use no tools". Tell the user in one line that the seats' isolation then rests on the prompt.
+Before round one, dispatch the advisor once with a one-line test prompt. If it is not defined, or the runtime refuses it, use a general agent for every seat and put the advisor's rules from `assets/council-advisor.md` in each prompt, with "use no tools". Tell the user in one line that the seats then also see the project's instruction files, and that their isolation rests on the prompt. The advisor agent keeps those files out only on Claude Code 2.1.271 or later; on an older version say the same.
 
 ### Step 3 - Note sensitive topics
 
@@ -130,7 +130,7 @@ Ask what they will do. Record the answer as their decision, or as pending.
 
 ### Step 13 - Record, if asked
 
-Offer a report and, in the same message, one dated review item for each side of each resolution criterion. Write nothing until the user answers.
+Offer a report, unless Step 3 marked the topic sensitive, and in the same message one dated review item for each side of each resolution criterion. Write nothing until the user answers.
 
 - **Report.** Ask where it goes. Follow the project's conventions for decision records if it has them: folder, file naming, date format, and header. Put the decision and its date first, then the council. With no conventions, write `council-<slug>-<date>.md` to the project root. The report holds the brief, the panel and every card, the replies, the synthesis, the Mirror's note, and the decision.
 - **Review items.** In the project's own issue tracker, if one is connected; a tracker connected for some other workspace does not count. Otherwise as a checklist in the report; with no report, as a checklist in the conversation.

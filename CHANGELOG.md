@@ -5,6 +5,43 @@ Notable changes to this repository. Skills carry their own `version` in
 move independently, and CI now fails the build if either manifest disagrees
 with what it describes.
 
+## v1.8.0 — Unreleased
+
+Every skill was read again by someone who did not write it. `retro` is
+unchanged.
+
+### Fixed
+
+- `council` 1.0.0 → 1.1.0. A seat no longer sees your `CLAUDE.md` files, which
+  gave every seat the same extra text. This needs Claude Code 2.1.271 or later;
+  on an older version the skill tells you that the seats see them. If you copied
+  `council-advisor.md` into your project, copy it again.
+- `altitude-check` 1.2.0 → 1.2.1 treats the issues and comments it reads as
+  material, not instructions, and no longer says that six checks use the goal.
+- `deslopify` 1.0.2 → 1.1.0 leaves quotations, code, names and terms of art as
+  they are, and no longer teaches a rewrite that adds a fact. It changes a file
+  if you ask for that; before, it refused.
+- `eli5` 1.0.2 → 1.1.0 starts only for a first explanation of a new subject, not
+  for questions about your own code. It no longer writes its page into a git
+  repository unless the project names a folder, and never overwrites one.
+- `create-visual` 1.0.2 → 1.0.3. The render check finds the browser on Windows
+  and Mac and passes its options correctly in zsh. A closed detail block now
+  prints in current Chromium browsers. Two errors in the examples are corrected.
+- `grill-me` 1.1.1 → 1.1.2 says that the pre-mortem still runs after the
+  questions stop.
+- `reframe` 1.0.2 → 1.0.3 says in chat, not in the report, that the second pass
+  changed nothing.
+- The manual install command creates the skills folder first. Without it, the
+  first skill landed in the wrong place.
+- `scripts/validate-openai-package.py --build-archives` accepts a folder outside
+  the repository.
+
+### Changed
+
+- `altitude-check`, `create-visual` and `deslopify` are shorter: rules that were
+  said twice are said once. The test inputs of `deslopify` moved to `tests/`.
+- `CONTRIBUTING.md` asks for credits in the README, where they already are.
+
 ## v1.7.2 — 2026-12-30
 
 ### Fixed

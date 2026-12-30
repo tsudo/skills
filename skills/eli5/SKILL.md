@@ -1,11 +1,11 @@
 ---
 name: eli5
-description: Explain an unfamiliar topic to an intelligent adult who has never worked with it - a short spoken-style walkthrough in chat, then a stacked comic-strip HTML page when the topic has steps or a flow. Plain, literal language, key terms taught where they happen, nothing talked down. Use this when someone says eli5, explain this like I'm new, break this down, catch me up on X, or how does X actually work. Not for a reader who already knows the field, for reference documentation, or for researching a topic from scratch.
+description: Explain an unfamiliar topic to an intelligent adult who has never worked with it - a short spoken-style walkthrough in chat, then a stacked comic-strip HTML page when the topic has steps or a flow. Plain, literal language, key terms taught where they happen, nothing talked down. Use this when someone says eli5, explain this like I'm new, or asks for a plain first explanation of a subject they have never worked with. Not for questions about the project's own code, catching up on work, a reader who already knows the field, reference documentation, or researching a topic from scratch.
 license: MIT
 compatibility: Standalone. The chat walkthrough works anywhere. The comic strip needs a place to write one HTML file and a way to hand it to the reader; where neither exists, the walkthrough stands alone and the skill says so in one line.
 metadata:
   author: "Keith Crawford"
-  version: "1.0.2"
+  version: "1.1.0"
   source-canon: "eli5"
   ported: "2026-11-16"
 ---
@@ -85,7 +85,7 @@ Diagram code in a chat block, such as Mermaid or ASCII art, reaches most readers
 1. Read `references/comic-strip.md` for how panels are built.
 2. Start from `assets/comic-strip.html`. Keep the cast symbols you need, delete the rest, and add new figures in the same style where the topic needs them.
 3. If the project has its own design system, brand colors, or fonts, use them in place of the template's palette. Project conventions on spelling, wording, and output locations apply to the page and to the chat answer.
-4. Save the file without asking, named `eli5-<slug>.html` as `references/comic-strip.md` describes. If the project's instruction files name a folder for generated pages, use it and create it if it is missing; otherwise use the project root. Asking would hold up the answer the reader came for.
+4. Save the file without asking, named `eli5-<slug>.html` as `references/comic-strip.md` describes. Use the folder the project's instruction files name for generated pages, and create it if it is missing. With no such folder, use the working directory, or a new temporary folder if that is inside a git repository. Never overwrite: add `-2`.
 5. Hand the file over in whatever way the runtime supports: attach it, open it in a preview, or give a full path the user can open.
 
 If the runtime cannot write or hand over a file, skip the strip and say so in one line.
@@ -124,7 +124,7 @@ When a follow-up shows the reader already knows a part, skip that part and go de
 | Artifact | Where | When |
 | --- | --- | --- |
 | Walkthrough | The conversation | Always |
-| Comic-strip HTML | The project's folder for generated pages, or the project root | Only when the topic has a flow |
+| Comic-strip HTML | The project's folder for generated pages; otherwise the working directory, or a temporary folder inside a git repository | Only when the topic has a flow |
 
 The HTML file is self-contained: inline CSS and SVG, system fonts, no network requests.
 

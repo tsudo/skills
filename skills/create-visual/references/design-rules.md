@@ -19,7 +19,7 @@ Do this before choosing a figure. A page laid out in the order of the analysis m
 2. **Headings state the takeaway**, not the topic: "Nine of 12 controls have current evidence", not "Evidence status". On a share page the takeaway is the source's. On a working visual a heading or caption states only what is in the data ("In 5 of 6 cases the longer wait came after step 1"), never what it means ("Step 2 is the gap").
 3. **One claim per figure.** Each figure sits in `<figure>`; its `<figcaption>` states the claim in one sentence. A second sentence may say how to read it.
 4. **Figures lead, words label.** Give every fact a place in a figure (a label, a value, a callout) before it becomes a sentence. No visible paragraph runs over about three lines.
-5. **Detail goes last, in `<details open>`:** method, long tables, every sub-check. Always write the `open` attribute. A collapsed block doesn't print: headless Chromium leaves its content out of the PDF even with the template's print rule in place.
+5. **Detail goes last, in `<details open>`:** method, long tables, every sub-check. Always write the `open` attribute: older browsers leave a collapsed block out of the print.
 6. **Draw the difference.** In a comparison or a change review, show what each option or change adds or removes, side by side on the same scale.
 7. **Every number gets a comparison:** the target, the last period, the total it is a share of. Draw what "good" looks like as a reference line or a gray mark.
 8. **Never color alone.** State is carried by a word or a shape as well as a color: a chip that says "Gap", a filled or hollow mark.
