@@ -6,7 +6,7 @@ allowed-tools: Read Glob Grep Bash Write Edit
 compatibility: Standalone. Needs a place to write one HTML file. The render check needs a headless Chromium, Chrome or Edge and is skipped, with a note, when none exists. Where the runtime cannot write files, the page is given in the conversation as a single HTML block.
 metadata:
   author: "Keith Crawford"
-  version: "1.0.0"
+  version: "1.0.1"
   source-canon: "create-visual"
   ported: "2026-12-19"
 ---
@@ -128,7 +128,7 @@ Check 6 uses a headless Chromium-family browser: `chromium`, `google-chrome` or 
 
 ```bash
 # <browser> is the binary; T the temporary folder; <url> the page as a file:// URL
-T="$(mktemp -d)"
+T="$(mktemp -d)"; echo "$T"   # note the path: a later command may run in a new shell, where T is empty
 FLAGS="--headless=new --disable-gpu --disable-background-networking --disable-component-update --no-first-run --hide-scrollbars"
 # each run gets its own profile: a run that shares one with a browser still closing writes nothing
 <browser> $FLAGS --user-data-dir="$T/p1" --window-size=1440,900 --screenshot="$T/first.png" <url>
@@ -136,7 +136,7 @@ FLAGS="--headless=new --disable-gpu --disable-background-networking --disable-co
 <browser> $FLAGS --user-data-dir="$T/p3" --no-pdf-header-footer --print-to-pdf="$T/page.pdf" <url>
 sleep 10; ls "$T"          # some browsers write after they exit
 # after reading the three files:
-rm -rf "${T:?}"            # retry after a few seconds if the browser still holds a file
+rm -rf "${T:?}"            # set T to the noted path first if it is empty; retry after a few seconds if the browser still holds a file
 ```
 
 Look for: the answers on the first screen; labels that collide or are clipped; header cells or bars squeezed by a narrow column; dates that wrap; in the PDF, a heading parted from its figure or table, a total row repeated on every page, and detail missing because a `<details>` lacks `open`. If the person asked for a one-pager, the PDF should be one page: cut rows or move detail into the claims table, or tell them how many pages it runs to.

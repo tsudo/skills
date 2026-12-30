@@ -5,7 +5,7 @@ license: MIT
 compatibility: Standalone. The chat walkthrough works anywhere. The comic strip needs a place to write one HTML file and a way to hand it to the reader; where neither exists, the walkthrough stands alone and the skill says so in one line.
 metadata:
   author: "Keith Crawford"
-  version: "1.0.1"
+  version: "1.0.2"
   source-canon: "eli5"
   ported: "2026-11-16"
 ---
@@ -124,7 +124,7 @@ When a follow-up shows the reader already knows a part, skip that part and go de
 | Artifact | Where | When |
 | --- | --- | --- |
 | Walkthrough | The conversation | Always |
-| Comic-strip HTML | The project's folder for generated pages, or the working directory | Only when the topic has a flow |
+| Comic-strip HTML | The project's folder for generated pages, or the project root | Only when the topic has a flow |
 
 The HTML file is self-contained: inline CSS and SVG, system fonts, no network requests.
 
