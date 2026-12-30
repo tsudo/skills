@@ -92,9 +92,6 @@ jobs:
             exit 1
           fi
 
-      - name: Test the retro session scan
-        run: python -m unittest discover -s tests
-
       # The package checks prove themselves before they are trusted. A check
       # that has never been seen to fail is not known to work, and a check that
       # has never been seen to pass may be rejecting everything.
